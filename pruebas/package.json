@@ -1,6 +1,6 @@
 {
   "name": "finanzas-pruebas",
   "private": true,
-  "scripts": { "test": "node --test" },
+  "scripts": { "test": "node --test", "version": "node version.js" },
   "devDependencies": { "hyperformula": "^3.0.0" }
 }

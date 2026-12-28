@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="es-PE">
+<head>
+<meta charset="utf-8">
+<title>Finanzas</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; img-src 'self' data:; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<meta name="description" content="Registro personal de gastos e ingresos">
+<meta name="theme-color" content="#eef1ea" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#101613" media="(prefers-color-scheme: dark)">
+<meta name="color-scheme" content="light dark">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Finanzas">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="iconos/icono-180.png">
+<link rel="icon" href="iconos/icono-192.png">
+<link rel="preload" href="fuentes/sofia-sans-extra-condensed.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="estilos.css">
+<script type="module" src="js/app.js"></script>
+</head>
+<body>
+
+<main id="registro" class="registro" data-tipo="Gasto" hidden>
+  <h1 class="oculto">Registrar</h1>
+  <header class="barra">
+    <div class="tipos" role="group" aria-label="Tipo de movimiento">
+      <button type="button" data-tipo="Gasto" aria-pressed="true">Gasto</button>
+      <button type="button" data-tipo="Ingreso" aria-pressed="false">Ingreso</button>
+    </div>
+    <button type="button" class="enlace" id="abrir-ajustes">Ajustes</button>
+  </header>
+
+  <p class="monto vacio" id="monto" aria-live="polite" aria-atomic="true"><span class="moneda">S/</span><span id="cifra">0</span></p>
+
+  <div class="detalle">
+    <input id="contexto" type="text" maxlength="200" placeholder="Contexto (opcional)" aria-label="Contexto, opcional" autocomplete="off" enterkeyhint="done">
+    <label class="fecha"><span id="fecha-texto">Hoy</span><input id="fecha" type="date" aria-label="Fecha"></label>
+  </div>
+
+  <div class="categorias" id="categorias" role="group" aria-label="Categoría"></div>
+
+  <div class="teclado" id="teclado" role="group" aria-label="Teclado numérico">
+    <button type="button">1</button><button type="button">2</button><button type="button">3</button>
+    <button type="button">4</button><button type="button">5</button><button type="button">6</button>
+    <button type="button">7</button><button type="button">8</button><button type="button">9</button>
+    <button type="button" aria-label="Punto decimal">.</button><button type="button">0</button>
+    <button type="button" data-tecla="borrar" aria-label="Borrar último dígito"><svg viewBox="0 0 28 20" width="28" height="20" aria-hidden="true"><path d="M9 1h18v18H9L1 10z M14 6.5l7 7 M21 6.5l-7 7" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></button>
+  </div>
+
+  <div class="aviso" id="aviso" role="alert" hidden><p id="aviso-texto"></p><button type="button" class="enlace" id="aviso-accion" hidden></button></div>
+
+  <button type="button" class="guardar" id="guardar"><span id="guardar-texto">Guardar gasto</span></button>
+  <p class="oculto" role="status" id="estado"></p>
+</main>
+
+<main id="conexion" class="pagina" hidden>
+  <header class="barra">
+    <h1>Conexión</h1>
+    <button type="button" class="enlace" id="cerrar-ajustes" hidden>Volver</button>
+  </header>
+  <p id="conexion-intro">Conecta la app con tu Google Sheets. Se hace una sola vez y queda guardado solo en este dispositivo.</p>
+  <form id="form-conexion" novalidate>
+    <label for="url">URL de la API</label>
+    <textarea id="url" rows="3" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="url"></textarea>
+    <label for="token">Token secreto</label>
+    <input id="token" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="xxxx-xxxx-xxxx-xxxx-xxxx-xxxx">
+    <p class="nota" id="token-cuenta">24 letras y números. Los guiones y las mayúsculas no importan.</p>
+    <p class="error" id="conexion-error" role="alert" hidden></p>
+    <button type="submit" class="guardar" id="conectar"><span>Conectar</span></button>
+  </form>
+  <footer>
+    <button type="button" class="enlace" id="desconectar" hidden>Borrar la conexión de este dispositivo</button>
+    <p class="nota" id="version"></p>
+  </footer>
+</main>
+
+<main id="instalar" class="pagina" hidden>
+  <header class="barra"><h1>Instálala primero</h1></header>
+  <p>Agrega Finanzas a tu pantalla de inicio antes de conectarla. En Safari los datos se guardan aparte, y tendrías que configurarla dos veces.</p>
+  <ol>
+    <li>Toca el botón <b>Compartir</b>: un cuadrado con una flecha hacia arriba. Si no lo ves, está dentro del menú <b>···</b>.</li>
+    <li>Baja y elige <b>Agregar a inicio</b>.</li>
+    <li>Toca <b>Agregar</b> y abre Finanzas desde su nuevo ícono.</li>
+  </ol>
+  <footer><button type="button" class="enlace" id="seguir-navegador">Usarla en el navegador de todos modos</button></footer>
+</main>
+
+<noscript><p class="pagina">Finanzas necesita JavaScript para funcionar.</p></noscript>
+</body>
+</html>

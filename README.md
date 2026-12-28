@@ -2,7 +2,7 @@
 
 App personal para registrar gastos e ingresos desde el iPhone. Los datos viven en un Google Sheets propio.
 
-**Estado:** Fase 1 (Sheets + API). Siguen: app en el iPhone, dashboard, y edición/recurrentes/offline.
+**Estado:** Fase 2 (registrar gastos e ingresos desde el iPhone). Siguen: dashboard, y edición/recurrentes/offline.
 
 ## Cómo está armado
 
@@ -10,10 +10,10 @@ App personal para registrar gastos e ingresos desde el iPhone. Los datos viven e
 |---|---|
 | Datos | Google Sheets. La hoja `Transacciones` es la única fuente de verdad |
 | API | `apps-script/Codigo.gs`, pegado en el Apps Script de ese Sheets |
-| App | `docs/`, publicada con GitHub Pages (Fase 2) |
+| App | `docs/`, publicada con GitHub Pages. HTML, CSS y JavaScript sin librerías |
 | Pruebas | `pruebas/` |
 
-Este repositorio es público. **Nunca** guardes aquí el token, la URL de la API ni datos personales.
+Este repositorio es público, porque GitHub Pages gratis lo exige. **Nunca** guardes aquí el token, la URL de la API ni datos personales.
 
 ## Hojas
 
@@ -35,7 +35,18 @@ Este repositorio es público. **Nunca** guardes aquí el token, la URL de la API
 
 El token se crea solo y está en **Configuración del proyecto > Propiedades de la secuencia de comandos**.
 
+## Publicar la app
+
+1. En GitHub, **Settings > General > Danger Zone > Change visibility**: público.
+2. **Settings > Pages**: *Deploy from a branch*, rama `main`, carpeta `/docs`, **Save**.
+3. En el iPhone, abre la dirección en Safari, agrégala a la pantalla de inicio y ábrela desde el ícono.
+4. Escribe la URL de la API y el token. Se guardan solo en ese dispositivo.
+
+Cada cambio que llega a `main` se publica solo. El iPhone lo descarga al abrir la app y lo muestra la vez siguiente.
+
 ## Mantenimiento
+
+- **Si cambias algo en `docs/`:** ejecuta `npm run version` dentro de `pruebas/` antes del commit. Sin eso, el iPhone sigue mostrando la versión anterior.
 
 - **Cambiar de año:** escribe el año nuevo en `Config!B1`. Las transacciones anteriores se conservan.
 - **Agregar una categoría:** escríbela en la siguiente celda libre de su columna en `Config` (máximo 20 categorías y 10 fuentes).
@@ -52,4 +63,9 @@ npm install
 npm test
 ```
 
-Ejecutan la API contra un Google Sheets simulado. No reemplazan a `probarApi`, que corre en Google.
+Ejecutan la API contra un Google Sheets simulado y la app en un navegador, si Playwright está instalado.
+No reemplazan a `probarApi`, que corre en Google, ni a la prueba en un iPhone real.
+
+## Licencias
+
+La tipografía Sofia Sans usa la licencia SIL OFL (`docs/fuentes/LICENCIA-OFL.txt`).
