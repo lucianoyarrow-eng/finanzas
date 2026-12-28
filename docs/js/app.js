@@ -1,33 +1,52 @@
 import { leer } from './almacen.js';
 import { refrescar } from './datos.js';
 import { hoy } from './formato.js';
+import { alCambiarCola, sincronizar } from './cola.js';
 import { iniciarConexion } from './conexion.js';
 import { iniciarRegistro } from './registro.js';
 import { iniciarResumen } from './resumen.js';
+import { iniciarMovimientos } from './movimientos.js';
+import { iniciarDistribucion, iniciarRecurrentes } from './planes.js';
 
 const $ = (id) => document.getElementById(id);
-const VISTAS = ['registro', 'resumen', 'conexion', 'instalar'];
+// Cada vista y la pestaña que se marca al verla.
+const VISTAS = { registro: 'registro', resumen: 'resumen', distribucion: 'resumen', movimientos: 'movimientos', editar: 'movimientos',
+  ajustes: 'ajustes', recurrentes: 'ajustes', recurrente: 'ajustes', conexion: 'ajustes', instalar: '' };
 
 const alFallarToken = (err) => { ver('conexion'); conexion.error(err.message); };
-const registro = iniciarRegistro({ alFallarToken });
+const registro = iniciarRegistro({ alFallarToken, alRevisar: (fecha) => { movimientos.irAlMesDe(fecha); ver('movimientos'); } });
 const resumen = iniciarResumen({ alFallarToken });
+const movimientos = iniciarMovimientos({ alFallarToken, ver });
+const distribucion = iniciarDistribucion({ ver });
+const recurrentes = iniciarRecurrentes({ ver });
 const conexion = iniciarConexion({
-  alConectar: () => ver('registro'),
+  alConectar: () => { ver('registro'); enviarPendientes(); },
   alDesconectar: () => ver('conexion')
 });
+const ALMOSTRAR = { registro: registro.mostrar, resumen: resumen.mostrar, movimientos: movimientos.mostrar, editar: movimientos.mostrarEdicion,
+  distribucion: distribucion.mostrar, recurrentes: recurrentes.mostrar, recurrente: recurrentes.mostrarEdicion, conexion: conexion.mostrar };
 
 function ver(vista) {
-  VISTAS.forEach((v) => { $(v).hidden = v !== vista; });
+  Object.keys(VISTAS).forEach((v) => { $(v).hidden = v !== vista; });
   $('nav').hidden = !leer('conexion');
   document.querySelectorAll('#nav button').forEach((b) => {
-    if (b.dataset.vista === vista) b.setAttribute('aria-current', 'page');
+    if (b.dataset.ver === VISTAS[vista]) b.setAttribute('aria-current', 'page');
     else b.removeAttribute('aria-current');
   });
-  if (vista === 'registro') registro.mostrar();
-  if (vista === 'resumen') resumen.mostrar();
-  if (vista === 'conexion') conexion.mostrar();
   scrollTo(0, 0);
+  ALMOSTRAR[vista]?.();
 }
+
+async function enviarPendientes() {
+  if (!leer('conexion')) return;
+  const { error } = await sincronizar();
+  if (error?.codigo === 'TOKEN') alFallarToken(error);
+}
+alCambiarCola(() => {
+  registro.pintarAviso();
+  if (!$('resumen').hidden) resumen.repintar();
+  if (!$('movimientos').hidden) movimientos.repintar();
+});
 
 /** Trae categorías nuevas de Config sin interrumpir. Si no hay internet, se usan las guardadas. */
 async function actualizarConfig() {
@@ -40,15 +59,20 @@ async function actualizarConfig() {
   }
 }
 
-$('nav').addEventListener('click', (e) => {
-  const vista = e.target.closest('button')?.dataset.vista;
+document.addEventListener('click', (e) => {
+  const vista = e.target.closest('[data-ver]')?.dataset.ver;
   if (vista) ver(vista);
 });
 $('seguir-navegador').addEventListener('click', () => ver('conexion'));
+
+// iOS no envía nada con la app cerrada: la cola sale al abrirla, al volver a ella y al recuperar internet.
+addEventListener('online', enviarPendientes);
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) return;
+  enviarPendientes();
   if (!$('registro').hidden) registro.refrescar();
   if (!$('resumen').hidden) resumen.mostrar();
+  if (!$('movimientos').hidden) movimientos.mostrar();
 });
 
 // Las cifras se miden de nuevo cuando termina de cargar la tipografía.
@@ -58,7 +82,7 @@ const instalada = navigator.standalone === true || matchMedia('(display-mode: st
 const esIphone = /iPhone|iPad|iPod/.test(navigator.userAgent);
 if (leer('conexion')) {
   ver('registro');
-  actualizarConfig();
+  enviarPendientes().then(actualizarConfig);
 } else {
   ver(esIphone && !instalada ? 'instalar' : 'conexion');
 }

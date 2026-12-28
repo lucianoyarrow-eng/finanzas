@@ -2,7 +2,7 @@
 
 App personal para registrar gastos e ingresos desde el iPhone. Los datos viven en un Google Sheets propio.
 
-**Estado:** Fase 3 (registro y dashboard). Siguen: editar y borrar, distribución, recurrentes y cola offline.
+**Estado:** completa. Registro, dashboard, movimientos, distribución, recurrentes y modo sin internet.
 
 ## Cómo está armado
 
@@ -24,6 +24,20 @@ Este repositorio es público, porque GitHub Pages gratis lo exige. **Nunca** gua
 "Disponible" es lo asignado a *Para gastar* menos lo gastado; sin distribución definida, ingresos menos gastos.
 El dashboard de la app usa esa misma regla y guarda una copia de cada año en el teléfono para abrir sin internet.
 "Tasa de ahorro" es ahorrado entre ingresos; lo invertido se muestra aparte.
+
+## Uso
+
+- **Registrar:** monto, categoría y guardar. Cada movimiento queda primero en el teléfono y después se envía a Google.
+- **Resumen:** disponible, gasto por categoría e historia del año. Desde ahí se abre la **distribución** del mes.
+- **Movimientos:** lista del mes. Toca uno para editarlo o borrarlo.
+- **Ajustes > Gastos recurrentes:** Google los registra solo, entre las 5 y las 6 de la mañana. En un mes corto usa el último día.
+
+### Sin internet
+
+- Lo que registras queda "sin enviar" y se envía al volver la señal, al abrir la app o al tocar **Enviar ahora**. iOS no permite enviarlo con la app cerrada.
+- Un movimiento sin enviar se puede editar y borrar. Para cambiar uno que ya está en Google hace falta conexión.
+- Cada movimiento lleva un ID único: reintentar no lo duplica.
+- No borres la app del iPhone con movimientos sin enviar: se perderían.
 
 ## Instalación de la API
 
@@ -48,7 +62,6 @@ Cada cambio que llega a `main` se publica solo. El iPhone lo descarga al abrir l
 ## Mantenimiento
 
 - **Si cambias algo en `docs/`:** ejecuta `npm run version` dentro de `pruebas/` antes del commit. Sin eso, el iPhone sigue mostrando la versión anterior.
-
 - **Cambiar de año:** escribe el año nuevo en `Config!B1`. Las transacciones anteriores se conservan.
 - **Agregar una categoría:** escríbela en la siguiente celda libre de su columna en `Config` (máximo 20 categorías y 10 fuentes).
 - **Renombrar una categoría:** cambia también ese nombre en las transacciones antiguas, o dejarán de sumar en su categoría.

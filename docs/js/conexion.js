@@ -1,6 +1,7 @@
 import { leer, escribir, vaciar } from './almacen.js';
 import { llamar } from './api.js';
 import { guardarConfig, guardarAnio } from './datos.js';
+import { visibles } from './cola.js';
 import { hoy } from './formato.js';
 
 const $ = (id) => document.getElementById(id);
@@ -35,7 +36,7 @@ export function iniciarConexion({ alConectar, alDesconectar }) {
     try {
       const anio = Number(hoy().slice(0, 4));
       const r = await llamar('inicio', { anio }, { url, token });
-      vaciar(); // si antes había otra hoja, no se mezclan sus datos
+      vaciar({ menos: ['cola'] }); // si antes había otra hoja, no se mezclan sus datos
       guardarConfig(r);
       guardarAnio(anio, r.movimientos);
       escribir('conexion', { url, token });
@@ -51,7 +52,9 @@ export function iniciarConexion({ alConectar, alDesconectar }) {
   });
 
   $('desconectar').addEventListener('click', () => {
-    if (!confirm('¿Borrar la URL y el token de este dispositivo? Tus datos en Google Sheets no se tocan.')) return;
+    const n = visibles().length;
+    const aviso = n ? ` Perderás ${n === 1 ? '1 movimiento que falta' : `${n} movimientos que faltan`} enviar.` : ' Tus datos en Google Sheets no se tocan.';
+    if (!confirm('¿Borrar la URL y el token de este dispositivo?' + aviso)) return;
     vaciar();
     alDesconectar();
   });
@@ -66,7 +69,7 @@ export function iniciarConexion({ alConectar, alDesconectar }) {
       $('conexion-intro').textContent = conexion
         ? 'Este dispositivo ya está conectado. Para cambiar la conexión, escribe el token otra vez.'
         : 'Conecta la app con tu Google Sheets. Se hace una sola vez y queda guardado solo en este dispositivo.';
-      $('desconectar').hidden = !conexion;
+      $('desconectar').hidden = $('volver-conexion').hidden = !conexion;
       const v = leer('config')?.version;
       $('version').textContent = v ? `Versión de la API: ${v}` : '';
     },

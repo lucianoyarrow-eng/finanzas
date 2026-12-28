@@ -1,12 +1,19 @@
-import { leer, escribir } from './almacen.js';
+import { leer, escribir, claves } from './almacen.js';
 import { llamar } from './api.js';
 
 // Copia local de los movimientos por año: el resumen abre al instante y también sin internet.
+const PREDETERMINADA = {
+  categorias: ['Compras', 'Comida', 'Transporte', 'Consumibles', 'Entretenimiento', 'Suscripciones', 'Salud', 'Educación', 'Otros'],
+  fuentes: ['Sueldo', 'Propina', 'Otros ingresos']
+};
 const clave = (anio) => 'datos.' + anio;
 const enCurso = new Map();
 let cambiosLocales = 0;
 
+/** Configuración guardada; antes de la primera descarga, las categorías originales. */
+export const leerConfig = () => leer('config') || PREDETERMINADA;
 export const leerAnio = (anio) => leer(clave(anio));
+const aniosGuardados = () => claves().filter((k) => k.startsWith('datos.')).map((k) => Number(k.slice(6)));
 
 export function guardarConfig({ anio, categorias, fuentes, recurrentes, distribuciones, version }) {
   escribir('config', { anio, categorias, fuentes, recurrentes, distribuciones, version });
@@ -36,25 +43,59 @@ async function pedir(anio) {
 
 /** Suma a la copia local un movimiento que Google ya confirmó. */
 export function anotar(t) {
-  cambiosLocales++;
+  olvidar(t.id);
   const anio = Number(t.fecha.slice(0, 4));
   const datos = leerAnio(anio);
   if (!datos) return;
-  datos.movimientos = datos.movimientos.filter((m) => m.id !== t.id).concat({ ...t, origen: 'manual' });
+  datos.movimientos = datos.movimientos.concat({ ...t, origen: t.origen || 'manual' });
   escribir(clave(anio), datos);
 }
+
+/** Quita un movimiento de todas las copias locales. */
+export function olvidar(id) {
+  cambiosLocales++;
+  aniosGuardados().forEach((anio) => {
+    const datos = leerAnio(anio);
+    if (datos.movimientos.some((m) => m.id === id)) {
+      escribir(clave(anio), { ...datos, movimientos: datos.movimientos.filter((m) => m.id !== id) });
+    }
+  });
+}
+
+export function ajustarConfig(fn) {
+  cambiosLocales++;
+  guardarConfig(fn(leerConfig()));
+}
+
+/** Movimientos confirmados más los que esperan en la cola, sin repetir. */
+function movimientos(anio) {
+  const cola = leer('cola') || [];
+  const ids = new Set(cola.map((p) => p.t.id));
+  return (leerAnio(anio)?.movimientos || []).filter((m) => !ids.has(m.id))
+    .concat(cola.filter((p) => !p.borrado && p.t.fecha.startsWith(`${anio}-`))
+      .map((p) => ({ ...p.t, origen: 'manual', pendiente: true, error: p.error })));
+}
+
+export function buscar(id) {
+  const cola = (leer('cola') || []).filter((p) => !p.borrado).map((p) => Number(p.t.fecha.slice(0, 4)));
+  return [...new Set(aniosGuardados().concat(cola))].flatMap(movimientos).find((m) => m.id === id);
+}
+
+const delMes = (anio, mes) => movimientos(anio).filter((m) => m.fecha.startsWith(`${anio}-${String(mes).padStart(2, '0')}-`));
+
+/** Del más reciente al más antiguo; en un mismo día, primero el último registrado. */
+export const movimientosDelMes = (anio, mes) => delMes(anio, mes).reverse().sort((a, b) => b.fecha.localeCompare(a.fecha));
 
 /** Suma en céntimos para no arrastrar errores de decimales. */
 const sumar = (lista) => lista.reduce((s, m) => s + Math.round(m.monto * 100), 0) / 100;
 const restar = (a, b) => Math.round((a - b) * 100) / 100;
 
 export function calcularMes(anio, mes) {
-  const prefijo = `${anio}-${String(mes).padStart(2, '0')}-`;
-  const delMes = (leerAnio(anio)?.movimientos || []).filter((m) => m.fecha.startsWith(prefijo));
-  const gastos = delMes.filter((m) => m.tipo === 'Gasto');
+  const lista = delMes(anio, mes);
+  const gastos = lista.filter((m) => m.tipo === 'Gasto');
   const gastado = sumar(gastos);
-  const ingresado = sumar(delMes.filter((m) => m.tipo === 'Ingreso'));
-  const plan = leer('config')?.distribuciones?.find((d) => d.anio === anio && d.mes === mes);
+  const ingresado = sumar(lista.filter((m) => m.tipo === 'Ingreso'));
+  const plan = leerConfig().distribuciones?.find((d) => d.anio === anio && d.mes === mes);
   const categorias = [...new Set(gastos.map((m) => m.categoria))]
     .map((nombre) => ({ nombre, monto: sumar(gastos.filter((m) => m.categoria === nombre)) }))
     .sort((a, b) => b.monto - a.monto || a.nombre.localeCompare(b.nombre, 'es'));

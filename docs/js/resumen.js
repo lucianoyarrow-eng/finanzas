@@ -1,16 +1,10 @@
-import { refrescar, leerAnio, calcularMes } from './datos.js';
-import { enSoles, hoy, MESES } from './formato.js';
+import { $, crear } from './dom.js';
+import { leerAnio, calcularMes } from './datos.js';
+import { enSoles, MESES } from './formato.js';
+import { vistaMensual, visible } from './mes.js';
 
-const $ = (id) => document.getElementById(id);
 const NS = 'http://www.w3.org/2000/svg';
-const VIGENCIA_MS = 60000;
 
-function crear(etiqueta, atributos = {}, ...hijos) {
-  const e = document.createElement(etiqueta);
-  Object.entries(atributos).forEach(([k, v]) => e.setAttribute(k, v));
-  e.append(...hijos);
-  return e;
-}
 function svg(etiqueta, atributos, texto) {
   const e = document.createElementNS(NS, etiqueta);
   Object.entries(atributos).forEach(([k, v]) => e.setAttribute(k, v));
@@ -19,65 +13,18 @@ function svg(etiqueta, atributos, texto) {
 }
 
 export function iniciarResumen({ alFallarToken }) {
-  const [a, m] = hoy().split('-').map(Number);
-  const ver = { anio: a, mes: m };
+  const vista = vistaMensual($('resumen'), { pintar, alFallarToken });
+  const ver = visible;
+  const ir = vista.ir;
 
-  $('mes').append(...MESES.map((nombre, i) => crear('option', { value: i + 1 }, nombre)));
-  $('mes').addEventListener('change', (e) => ir(ver.anio, Number(e.target.value)));
-  $('mes-anterior').addEventListener('click', () => ir(...(ver.mes === 1 ? [ver.anio - 1, 12] : [ver.anio, ver.mes - 1])));
-  $('mes-siguiente').addEventListener('click', () => ir(...(ver.mes === 12 ? [ver.anio + 1, 1] : [ver.anio, ver.mes + 1])));
-  $('actualizar').addEventListener('click', () => actualizar(true));
-
-  function ir(anio, mes) {
-    ver.anio = anio;
-    ver.mes = mes;
-    pintar();
-    actualizar();
-  }
-
-  async function actualizar(forzar) {
-    const anio = ver.anio;
-    const datos = leerAnio(anio);
-    if (!forzar && datos && Date.now() - datos.actualizado < VIGENCIA_MS) return estado('');
-    estado('Actualizando…');
-    try {
-      await refrescar(anio);
-      if (anio !== ver.anio) return;
-      pintar();
-      estado('');
-    } catch (err) {
-      if (err.codigo === 'TOKEN') return alFallarToken(err);
-      if (anio !== ver.anio) return;
-      estado(datos ? `${err.message} Ves los datos guardados ${cuando(datos.actualizado)}.` : `No se pudieron traer tus datos. ${err.message}`, true);
-    }
-  }
-
-  function estado(texto, reintentar = false) {
-    $('resumen-estado').textContent = texto;
-    $('actualizar').textContent = reintentar ? 'Reintentar' : 'Actualizar';
-    $('actualizar').hidden = texto === 'Actualizando…';
-  }
-
-  function cuando(ms) {
-    const d = new Date(ms);
-    const hora = d.toLocaleTimeString('es-PE', { hour: 'numeric', minute: '2-digit' });
-    return hoy(d) === hoy() ? `hoy a las ${hora}` : `el ${d.toLocaleDateString('es-PE', { day: 'numeric', month: 'long' })}`;
-  }
-
-  /* ---------- Pintar ---------- */
   function pintar() {
-    $('mes').value = ver.mes;
-    $('anio-visible').textContent = ver.anio;
-    const cargado = !!leerAnio(ver.anio);
-    $('resumen-datos').hidden = !cargado;
-    if (!cargado) return;
-
     const r = calcularMes(ver.anio, ver.mes);
     $('disponible').textContent = enSoles(r.disponible);
     $('disponible').style.fontSize = '';
     const largo = $('disponible').textContent.length;
     if (largo > 9) $('disponible').style.fontSize = Math.floor(88 * 9 / largo) + 'px';
     $('disponible-nota').textContent = r.paraGastar === null ? 'Ingresos menos gastos' : `De ${enSoles(r.paraGastar)} para gastar`;
+    $('abrir-distribucion').textContent = r.paraGastar === null ? 'Distribuir el mes' : 'Cambiar distribución';
     $('ingresado').textContent = enSoles(r.ingresado);
     $('gastado').textContent = enSoles(r.gastado);
     pintarRanking(r.categorias);
@@ -165,5 +112,5 @@ export function iniciarResumen({ alFallarToken }) {
   });
   new ResizeObserver(() => { if (!$('resumen').hidden && leerAnio(ver.anio)) pintarTendencia(); }).observe($('resumen'));
 
-  return { mostrar() { pintar(); actualizar(); } };
+  return { mostrar: vista.mostrar, repintar: vista.repintar };
 }

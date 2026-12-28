@@ -28,3 +28,12 @@ export function fechaCorta(fecha) {
   if (a !== Number(actual.slice(0, 4))) opciones.year = 'numeric';
   return new Intl.DateTimeFormat('es-PE', opciones).format(new Date(a, m - 1, d));
 }
+
+/** "Hoy, 28 de diciembre" o "Sábado, 10 de enero" */
+export function diaLargo(fecha) {
+  const [a, m, d] = fecha.split('-').map(Number);
+  const dia = new Date(a, m - 1, d);
+  const corta = fechaCorta(fecha);
+  const nombre = corta === 'Hoy' || corta === 'Ayer' ? corta : dia.toLocaleDateString('es-PE', { weekday: 'long' });
+  return `${nombre[0].toUpperCase()}${nombre.slice(1)}, ${d} de ${MESES[m - 1].toLowerCase()}`;
+}

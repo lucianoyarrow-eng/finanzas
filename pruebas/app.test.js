@@ -1,7 +1,6 @@
 const { test, before, after } = require('node:test'), assert = require('node:assert/strict'), fs = require('fs'), path = require('path');
-let playwright; try { playwright = require('playwright'); } catch { /* opcional */ }
-const { levantar } = require('./servidor');
-const URL_API = 'https://script.google.com/macros/s/ABC123/exec', docs = path.join(__dirname, '../docs');
+const { preparar, falta, URL_API } = require('./navegador');
+const docs = path.join(__dirname, '../docs');
 
 test('sw.js guarda todos los archivos de la app y su versión está al día', () => {
   const sw = fs.readFileSync(docs + '/sw.js', 'utf8');
@@ -10,21 +9,10 @@ test('sw.js guarda todos los archivos de la app y su versión está al día', ()
   assert.ok(require('./version').alDia, 'ejecuta: npm run version');
 });
 
-test('app en el navegador', { skip: !playwright && 'requiere playwright' }, async (t) => {
-  let g, nav;
-  before(async () => { g = await levantar(); nav = await playwright.chromium.launch(g.navegador); });
-  after(async () => { await nav.close(); g.cerrar(); });
-  const movs = () => { const a = g.sim.libro.getSheetByName('Transacciones'), n = a.getLastRow() - 1; return n ? a.getRange(2, 1, n, 8).getValues() : []; };
-  const abrir = async (conectada = true, extra = {}) => {
-    const { defaultBrowserType, ...iphone } = playwright.devices['iPhone 13'];
-    const c = await nav.newContext({ ...iphone, ignoreHTTPSErrors: true, locale: 'es-PE', timezoneId: 'America/Lima', ...extra });
-    if (conectada) await c.addInitScript(([u, k]) => { if (!localStorage['finanzas.conexion']) localStorage['finanzas.conexion'] = JSON.stringify({ url: u, token: k }); }, [URL_API, g.sim.est.props.TOKEN]);
-    const p = await c.newPage(); p.setDefaultTimeout(5000); p.errores = []; p.on('pageerror', (e) => p.errores.push(e.message));
-    await p.goto(g.app); return p;
-  };
-  const teclear = async (p, s) => { for (const k of s) await p.locator('#teclado button', { hasText: k === '.' ? /^\.$/ : k }).click(); };
-  const boton = (p) => p.locator('#guardar');
-  const esperar = (p, sel, re) => p.locator(sel).filter({ hasText: re }).waitFor({ timeout: 5000 });
+test('app en el navegador', { skip: falta }, async (t) => {
+  let g, movs, abrir, teclear, boton, esperar, cerrar;
+  before(async () => { ({ g, movs, abrir, teclear, boton, esperar, cerrar } = await preparar()); });
+  after(() => cerrar());
 
   await t.test('en Safari de iPhone pide instalar; luego conecta y valida', async () => {
     const p = await abrir(false); await esperar(p, '#instalar', /pantalla de inicio/); await p.click('#seguir-navegador');
@@ -33,7 +21,7 @@ test('app en el navegador', { skip: !playwright && 'requiere playwright' }, asyn
     await p.fill('#token', 'aaaa-aaaa-aaaa-aaaa-aaaa-aaaa'); await p.click('#conectar'); await esperar(p, '#conexion-error', /no coincide/);
     g.modo = 'html'; await p.click('#conectar'); await esperar(p, '#conexion-error', /Cualquier usuario/); g.modo = 'normal';
     await p.fill('#token', g.sim.est.props.TOKEN.toUpperCase().replace(/-/g, ' ')); await p.click('#conectar'); await p.waitForSelector('#registro:visible');
-    await p.click('text=Ajustes'); assert.equal(await p.inputValue('#token'), '', 'el token no se vuelve a mostrar'); assert.deepEqual(p.errores, []);
+    await p.click('#nav >> text=Ajustes'); await p.click('#ajustes >> text=Conexión'); assert.equal(await p.inputValue('#token'), '', 'el token no se vuelve a mostrar'); assert.deepEqual(p.errores, []);
   });
   await t.test('registra gasto e ingreso sin preflight', async () => {
     g.metodos.length = 0; const p = await abrir(); await teclear(p, '1234.567'); assert.equal(await p.textContent('#cifra'), '1,234.56');
@@ -47,16 +35,10 @@ test('app en el navegador', { skip: !playwright && 'requiere playwright' }, asyn
     const p = await abrir(), n = movs().length; await boton(p).click({ force: true }); await esperar(p, '#aviso', /monto/); await teclear(p, '5'); await boton(p).click({ force: true }); await esperar(p, '#aviso', /categoría/);
     await p.click('text=Salud'); g.demora = 300; await boton(p).dblclick({ force: true }); await esperar(p, '#guardar', /Guardado ✓/); g.demora = 0; assert.equal(movs().length, n + 1);
   });
-  await t.test('respuesta perdida: avisa, sobrevive a cerrar la app y al reintentar queda uno solo con el último monto', async () => {
-    const p = await abrir(), n = movs().length; await teclear(p, '10'); await p.click('text=Compras'); g.modo = 'perderRespuesta'; await boton(p).click({ force: true }); await esperar(p, '#aviso', /No se confirmó/);
-    await p.reload(); await esperar(p, '#aviso', /sin confirmar/); assert.equal(await p.textContent('#cifra'), '10');
-    g.modo = 'normal'; await teclear(p, '5'); await boton(p).click({ force: true }); await esperar(p, '#guardar', /Guardado ✓\s+S\/ 105\.00/);
-    assert.equal(movs().length, n + 1); assert.equal(movs().at(-1)[5], 105); assert.equal(await p.evaluate(() => localStorage['finanzas.borrador']), undefined);
-  });
-  await t.test('abre sin internet y dice que no pudo guardar', async () => {
-    const p = await abrir(), n = movs().length; await p.evaluate(() => navigator.serviceWorker.ready); await p.waitForFunction(() => navigator.serviceWorker.controller);
-    await p.context().setOffline(true); await p.reload(); await teclear(p, '7'); await p.click('text=Otros'); await boton(p).click({ force: true }); await esperar(p, '#aviso', /No hay internet/);
-    await p.context().setOffline(false); await boton(p).click({ force: true }); await esperar(p, '#guardar', /Guardado ✓/); assert.equal(movs().length, n + 1);
+  await t.test('respuesta perdida: queda pendiente, sobrevive a cerrar la app y no se duplica', async () => {
+    const p = await abrir(), n = movs().length; await teclear(p, '10'); await p.click('text=Compras'); g.modo = 'perderRespuesta'; await boton(p).click({ force: true }); await esperar(p, '#guardar', /Guardado en el teléfono/); await esperar(p, '#aviso', /1 sin enviar\. No se pudo llegar/);
+    assert.equal(movs().length, n + 1, 'Google sí lo recibió'); await p.reload(); await esperar(p, '#aviso', /1 sin enviar/); g.modo = 'normal'; await p.click('#aviso-accion'); await p.waitForSelector('#aviso', { state: 'hidden' });
+    assert.equal(movs().length, n + 1); assert.equal(await p.evaluate(() => localStorage['finanzas.cola']), '[]'); assert.deepEqual(p.errores, []);
   });
   await t.test('trae categorías nuevas de Config y escribe la fecha elegida', async () => {
     g.sim.libro.getSheetByName('Config').getRange('A13').setValue('Mascota'); const p = await abrir(); await p.waitForSelector('text=Mascota');
@@ -65,20 +47,20 @@ test('app en el navegador', { skip: !playwright && 'requiere playwright' }, asyn
   });
   await t.test('resumen: cifras, orden, cambio de mes y de año, copia local y sin internet', async () => {
     const p = await abrir(); await p.click('#nav >> text=Resumen');
-    const T = (sel) => p.textContent(sel), ir = async (anio, mes) => { while (await T('#anio-visible') !== anio) await p.click(Number(anio) > Number(await T('#anio-visible')) ? '#mes-siguiente' : '#mes-anterior'); await p.selectOption('#mes', mes); };
+    const T = (sel) => p.textContent(sel), ir = async (anio, mes) => { while (await T('#resumen .anio') !== anio) await p.click(Number(anio) > Number(await T('#resumen .anio')) ? '#resumen .siguiente' : '#resumen .anterior'); await p.selectOption('#resumen .selector-mes select', mes); };
     const id = require('crypto').randomUUID, x = (fecha, tipo, categoria, monto) => ({ id: id(), fecha, tipo, categoria, monto, contexto: '' });
     assert.ok(g.sim.api('crear', { transacciones: [x('2030-03-01', 'Gasto', 'Comida', 0.1), x('2030-03-31', 'Gasto', 'Comida', 0.2), x('2030-03-15', 'Gasto', 'Salud', 80), x('2030-03-02', 'Ingreso', 'Sueldo', 1000), x('2030-04-01', 'Gasto', 'Otros', 1500), x('2029-12-31', 'Gasto', 'Otros', 7)] }).ok);
     g.sim.api('guardarDistribucion', { anio: 2030, mes: 4, gastar: 600, ahorrar: 0, invertir: 0 });
     await ir('2030', '3'); await esperar(p, '#disponible', /^S\/ 919\.70$/); assert.equal(await T('#gastado'), 'S/ 80.30'); assert.equal(await T('#ingresado'), 'S/ 1,000.00');
     assert.deepEqual(await p.locator('#ranking li').allTextContents(), ['SaludS/ 80.00', 'ComidaS/ 0.30']);
-    await p.click('[data-mes="4"]'); assert.equal(await T('#disponible'), 'S/ −900.00'); assert.match(await T('#disponible-nota'), /600/); assert.equal(await p.inputValue('#mes'), '4'); assert.equal(await T('#tendencia-gastos'), 'S/ 1,500.00');
-    await p.click('[data-mes="1"]'); assert.match(await T('#ranking-vacio'), /Sin gastos en enero/); await p.click('#mes-anterior'); await esperar(p, '#gastado', /^S\/ 7\.00$/); assert.equal(await T('#anio-visible'), '2029');
+    await p.click('[data-mes="4"]'); assert.equal(await T('#disponible'), 'S/ −900.00'); assert.match(await T('#disponible-nota'), /600/); assert.equal(await p.inputValue('#resumen .selector-mes select'), '4'); assert.equal(await T('#tendencia-gastos'), 'S/ 1,500.00');
+    await p.click('[data-mes="1"]'); assert.match(await T('#ranking-vacio'), /Sin gastos en enero/); await p.click('#resumen .anterior'); await esperar(p, '#gastado', /^S\/ 7\.00$/); assert.equal(await T('#resumen .anio'), '2029');
     await p.click('text=Ver en tabla'); assert.equal(await p.locator('#tabla-anual tr').last().textContent(), 'Dic0.007.00−7.00');
     // lo recién guardado se ve de inmediato, aunque ya no haya internet
     await ir('2030', '3'); await p.click('#nav >> text=Registrar'); await teclear(p, '9'); await p.click('text=Compras'); await p.fill('#fecha', '2030-03-05'); await boton(p).click({ force: true }); await esperar(p, '#guardar', /Guardado ✓/);
     await p.context().setOffline(true); await p.click('#nav >> text=Resumen'); assert.equal(await T('#gastado'), 'S/ 89.30');
-    await p.click('#actualizar'); await esperar(p, '#resumen-estado', /No hay internet.*guardados hoy/); assert.equal(await T('#gastado'), 'S/ 89.30');
-    await ir('2031', '1'); await esperar(p, '#resumen-estado', /No se pudieron traer/); assert.equal(await p.isVisible('#resumen-datos'), false); await p.context().setOffline(false); await p.click('#actualizar'); await p.waitForSelector('#resumen-datos:visible'); assert.deepEqual(p.errores, []);
+    await p.click('#resumen .pie button'); await esperar(p, '#resumen .pie p', /No hay internet.*guardados hoy/); assert.equal(await T('#gastado'), 'S/ 89.30');
+    await ir('2031', '1'); await esperar(p, '#resumen .pie p', /No se pudieron traer/); assert.equal(await p.isVisible('#resumen .datos'), false); await p.context().setOffline(false); await p.click('#resumen .pie button'); await p.waitForSelector('#resumen .datos:visible'); assert.deepEqual(p.errores, []);
   });
   await t.test('el resumen coincide con las hojas de Google', async () => {
     g.sim.libro.getSheetByName('Config').getRange('B1').setValue(2030); const c = g.sim.calcular();
@@ -88,7 +70,11 @@ test('app en el navegador', { skip: !playwright && 'requiere playwright' }, asyn
     for (const v of [{ width: 375, height: 647 }, { width: 390, height: 763 }, { width: 430, height: 839 }]) {
       const p = await abrir(true, { viewport: v }); await teclear(p, '999999.99');
       const d = await p.evaluate(() => { const e = document.documentElement, m = document.getElementById('monto'); return { alto: e.scrollHeight - innerHeight, ancho: e.scrollWidth - innerWidth, monto: 19 - m.firstElementChild.getBoundingClientRect().left, min: Math.min(...[...document.querySelectorAll('#registro button:not([hidden])')].filter((b) => b.offsetParent).map((b) => b.offsetHeight)) }; });
-      await p.click('#nav >> text=Resumen'); await p.waitForSelector('#tendencia svg'); d.resumen = await p.evaluate(() => Math.max(0, ...[...document.querySelectorAll('#resumen *')].map((e) => Math.ceil(e.getBoundingClientRect().right - innerWidth)))); assert.equal(d.resumen, 0);
+      await p.context().setOffline(true); await p.click('#categorias >> text=Comida'); await boton(p).click(); await esperar(p, '#aviso', /1 sin enviar\. No hay internet/); await teclear(p, '88888.88');
+      const c = await p.evaluate(() => ({ alto: document.documentElement.scrollHeight - innerHeight, tapado: document.getElementById('guardar').getBoundingClientRect().bottom - document.getElementById('nav').getBoundingClientRect().top, pisa: document.getElementById('cifra').getBoundingClientRect().bottom - document.getElementById('contexto').getBoundingClientRect().top }));
+      assert.ok(c.alto <= 0 && c.tapado <= 0.5 && c.pisa <= 12, 'con aviso: ' + JSON.stringify([v, c])); await p.context().setOffline(false);
+      await p.click('#nav >> text=Resumen'); await p.waitForSelector('#tendencia svg'); const sobra = () => p.evaluate(() => Math.max(0, ...[...document.querySelectorAll('main:not([hidden]) *, #nav *')].map((e) => Math.ceil(e.getBoundingClientRect().right - innerWidth)))); assert.equal(await sobra(), 0);
+      for (const ruta of [['#nav >> text=Resumen', '#abrir-distribucion'], ['#nav >> text=Movimientos'], ['#nav >> text=Ajustes', '#ajustes >> text=recurrentes', '#agregar-recurrente']]) for (const paso of ruta) { await p.click(paso); assert.equal(await sobra(), 0, paso); }
       assert.ok(d.alto <= 0 && d.ancho <= 0 && d.monto <= 0 && d.min >= 44, JSON.stringify([v, d]));
     }
   });
