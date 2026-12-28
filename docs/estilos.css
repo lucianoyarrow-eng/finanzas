@@ -10,6 +10,8 @@
   --gasto: #c80f4b;
   --ingreso: #0072a8;
   --sobre-acento: #ffffff;
+  --fecha: #ffe08a;
+  --sobre-fecha: #3d2f00;
   --margen: 20px;
   --nav: calc(50px + env(safe-area-inset-bottom));
   --alto-cat: 52px;
@@ -24,6 +26,8 @@
     --gasto: #f0517f;
     --ingreso: #2f9fd6;
     --sobre-acento: #000000;
+    --fecha: #3d3000;
+    --sobre-fecha: #ffd95e;
   }
 }
 
@@ -79,7 +83,7 @@ input:focus-visible, textarea:focus-visible { outline: none; box-shadow: inset 0
 .detalle > * { min-height: 50px; }
 #contexto { flex: 1; min-width: 0; padding: 0 var(--margen); }
 ::placeholder { color: var(--suave); opacity: 1; }
-.fecha { position: relative; display: flex; align-items: center; justify-content: center; min-width: 33.33%; border-left: 1px solid var(--linea); font-weight: 600; }
+.fecha { position: relative; display: flex; align-items: center; justify-content: center; min-width: 33.33%; border-left: 1px solid var(--linea); font-weight: 600; background: var(--fecha); color: var(--sobre-fecha); }
 .fecha input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
 .fecha:focus-within { outline: 2px solid var(--tinta); outline-offset: -3px; }
 
