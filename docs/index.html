@@ -75,10 +75,34 @@
       </dl>
     </section>
 
+    <section id="diario">
+      <h2>Por día</h2>
+      <p class="cifra-media" id="diario-cifra"></p>
+      <p class="nota" id="diario-nota"></p>
+      <div id="objetivo">
+        <p class="par"><span>Hoy gastaste</span><b id="objetivo-hoy"></b></p>
+        <div class="medidor"><span id="objetivo-barra"></span></div>
+        <p class="nota" id="objetivo-nota"></p>
+      </div>
+      <button type="button" class="enlace" id="objetivo-cambiar"></button>
+      <form id="form-objetivo" novalidate hidden>
+        <label for="campo-objetivo">Objetivo por día, en soles</label>
+        <div><input id="campo-objetivo" name="objetivo" type="text" inputmode="decimal" placeholder="0.00" autocomplete="off"><button type="submit">Guardar</button></div>
+        <p class="error" role="alert" hidden></p>
+      </form>
+    </section>
+
     <section>
       <h2>Gasto por categoría</h2>
       <p class="nota" id="ranking-vacio"></p>
       <ol class="ranking" id="ranking"></ol>
+    </section>
+
+    <section>
+      <h2 id="comparacion-titulo"></h2>
+      <p class="cifra-media" id="comparacion-cifra"></p>
+      <p class="nota" id="comparacion-nota"></p>
+      <div class="comparacion" id="comparacion"></div>
     </section>
 
     <section>
@@ -119,6 +143,7 @@
   <h1 class="oculto">Movimientos</h1>
   <header class="selector-mes"></header>
   <div class="datos" hidden>
+    <div class="filtro" id="filtro" hidden><p><b id="filtro-nombre"></b><span id="filtro-total"></span></p><button type="button" class="enlace" id="filtro-quitar">Ver todos</button></div>
     <p class="nota vacio-lista" id="movimientos-vacio">Sin movimientos este mes.</p>
     <div class="lista" id="lista-movimientos"></div>
   </div>

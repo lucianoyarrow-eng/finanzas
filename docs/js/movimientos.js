@@ -8,9 +8,14 @@ import { vistaMensual, visible } from './mes.js';
 export function iniciarMovimientos({ alFallarToken, ver }) {
   const vista = vistaMensual($('movimientos'), { pintar, alFallarToken, hayLocales: () => movimientosDelMes(visible.anio, visible.mes).length > 0 });
   let editando = null;
+  let filtro = null; // categoría de gasto elegida en el Resumen
 
   function pintar() {
-    const lista = movimientosDelMes(visible.anio, visible.mes);
+    const lista = movimientosDelMes(visible.anio, visible.mes).filter((m) => !filtro || (m.tipo === 'Gasto' && m.categoria === filtro));
+    $('filtro').hidden = !filtro;
+    $('filtro-nombre').textContent = filtro ? `Solo ${filtro}` : '';
+    $('filtro-total').textContent = enSoles(lista.reduce((s, m) => s + Math.round(m.monto * 100), 0) / 100);
+    $('movimientos-vacio').textContent = filtro ? `Sin gastos en ${filtro} este mes.` : 'Sin movimientos este mes.';
     $('movimientos-vacio').hidden = lista.length > 0;
     const dias = new Map();
     lista.forEach((m) => dias.set(m.fecha, (dias.get(m.fecha) || []).concat(m)));
@@ -29,6 +34,7 @@ export function iniciarMovimientos({ alFallarToken, ver }) {
     b.setAttribute('aria-label', `Editar ${m.tipo.toLowerCase()}: ${m.categoria}, ${enSoles(m.monto)}${m.contexto ? ', ' + m.contexto : ''}${nota ? '. ' + nota : ''}`);
     return crear('li', {}, b);
   }
+  $('filtro-quitar').addEventListener('click', () => { filtro = null; vista.repintar(); });
   $('lista-movimientos').addEventListener('click', (e) => {
     const id = e.target.closest('[data-id]')?.dataset.id;
     if (id) { editando = id; ver('editar'); }
@@ -85,6 +91,7 @@ export function iniciarMovimientos({ alFallarToken, ver }) {
   return {
     mostrar: vista.mostrar,
     repintar: vista.repintar,
+    filtrar(categoria) { filtro = categoria; },
     irAlMesDe(fecha) { [visible.anio, visible.mes] = fecha.split('-').map(Number); },
     mostrarEdicion() {
       const m = buscar(editando);

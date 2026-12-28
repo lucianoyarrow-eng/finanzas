@@ -14,8 +14,8 @@ const VISTAS = { registro: 'registro', resumen: 'resumen', distribucion: 'resume
   recurrentes: 'recurrentes', recurrente: 'recurrentes', conexion: '', instalar: '' };
 
 const alFallarToken = (err) => { ver('conexion'); conexion.error(err.message); };
-const registro = iniciarRegistro({ alFallarToken, alRevisar: (fecha) => { movimientos.irAlMesDe(fecha); ver('movimientos'); } });
-const resumen = iniciarResumen({ alFallarToken });
+const registro = iniciarRegistro({ alFallarToken, alRevisar: (fecha) => { movimientos.filtrar(null); movimientos.irAlMesDe(fecha); ver('movimientos'); } });
+const resumen = iniciarResumen({ alFallarToken, alElegirCategoria: (categoria) => { movimientos.filtrar(categoria); ver('movimientos'); } });
 const movimientos = iniciarMovimientos({ alFallarToken, ver });
 const distribucion = iniciarDistribucion({ ver });
 const recurrentes = iniciarRecurrentes({ ver });
@@ -65,7 +65,10 @@ async function actualizarConfig() {
 
 document.addEventListener('click', (e) => {
   const vista = e.target.closest('[data-ver]')?.dataset.ver;
-  if (vista) ver(vista);
+  if (!vista) return;
+  // Desde las pestañas, Movimientos siempre abre completo.
+  if (e.target.closest('#nav')) movimientos.filtrar(null);
+  ver(vista);
 });
 $('seguir-navegador').addEventListener('click', () => ver('conexion'));
 

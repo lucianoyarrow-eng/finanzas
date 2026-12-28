@@ -90,16 +90,29 @@ export const movimientosDelMes = (anio, mes) => delMes(anio, mes).reverse().sort
 const sumar = (lista) => lista.reduce((s, m) => s + Math.round(m.monto * 100), 0) / 100;
 const restar = (a, b) => Math.round((a - b) * 100) / 100;
 
+const porCategoria = (gastos) => [...new Set(gastos.map((m) => m.categoria))]
+  .map((nombre) => ({ nombre, monto: sumar(gastos.filter((m) => m.categoria === nombre)) }))
+  .sort((a, b) => b.monto - a.monto || a.nombre.localeCompare(b.nombre, 'es'));
+
+/** Ahorro e inversión son montos fijos: no cuentan en el objetivo diario ni en la comparación entre meses. */
+const esFijo = (categoria) => /^(ahorr|inver[st])/.test(categoria.normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase());
+
+/** Gasto sin ahorro ni inversiones entre dos días del mes, ambos incluidos. */
+export function gastoVariable(anio, mes, desde = 1, hasta = 31) {
+  const gastos = delMes(anio, mes).filter((m) => {
+    const dia = Number(m.fecha.slice(8, 10));
+    return m.tipo === 'Gasto' && !esFijo(m.categoria) && dia >= desde && dia <= hasta;
+  });
+  return { total: sumar(gastos), categorias: porCategoria(gastos) };
+}
+
 export function calcularMes(anio, mes) {
   const lista = delMes(anio, mes);
   const gastos = lista.filter((m) => m.tipo === 'Gasto');
   const gastado = sumar(gastos);
   const ingresado = sumar(lista.filter((m) => m.tipo === 'Ingreso'));
   const plan = leerConfig().distribuciones?.find((d) => d.anio === anio && d.mes === mes);
-  const categorias = [...new Set(gastos.map((m) => m.categoria))]
-    .map((nombre) => ({ nombre, monto: sumar(gastos.filter((m) => m.categoria === nombre)) }))
-    .sort((a, b) => b.monto - a.monto || a.nombre.localeCompare(b.nombre, 'es'));
   // Misma regla que la celda "Disponible" de cada hoja mensual.
-  return { gastado, ingresado, categorias, paraGastar: plan ? plan.gastar : null,
+  return { gastado, ingresado, categorias: porCategoria(gastos), paraGastar: plan ? plan.gastar : null,
     disponible: restar(plan ? plan.gastar : ingresado, gastado), balance: restar(ingresado, gastado) };
 }
