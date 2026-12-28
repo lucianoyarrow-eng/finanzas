@@ -1,6 +1,6 @@
 // Guarda la app en el teléfono para que abra sin internet. No toca las llamadas a Google.
 // VERSION la calcula "npm run version" a partir del contenido: si cambia, el iPhone descarga lo nuevo.
-const VERSION = '257d18181f';
+const VERSION = '271fcf8427';
 const ARCHIVOS = [
   './', 'estilos.css', 'manifest.webmanifest',
   'js/app.js', 'js/api.js', 'js/almacen.js', 'js/cola.js', 'js/conexion.js', 'js/datos.js', 'js/dom.js', 'js/formato.js',

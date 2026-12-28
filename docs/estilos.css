@@ -16,7 +16,7 @@
   --nav: calc(50px + env(safe-area-inset-bottom));
   --alto-cat: 52px;
   /* Espacio extra: iOS difumina el borde superior y el encabezado se veía borroso. */
-  --arriba: calc(env(safe-area-inset-top) + 16px);
+  --arriba: calc(env(safe-area-inset-top) + 20px);
 }
 @media (prefers-color-scheme: dark) {
   :root {
