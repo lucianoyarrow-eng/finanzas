@@ -1,5 +1,4 @@
-import { $, crear, leerMonto, formulario } from './dom.js';
-import { leer, escribir } from './almacen.js';
+import { $, crear } from './dom.js';
 import { leerAnio, calcularMes, gastoVariable, refrescar } from './datos.js';
 import { enSoles, hoy, MESES } from './formato.js';
 import { vistaMensual, visible } from './mes.js';
@@ -48,7 +47,7 @@ export function iniciarResumen({ alFallarToken, alElegirCategoria }) {
   }
 
   /* ---------- Por día ---------- */
-  /** Solo tiene sentido en el mes en curso. El objetivo vive en este dispositivo, no en el código. */
+  /** Solo tiene sentido en el mes en curso. */
   function pintarDiario(disponible) {
     const [anio, mes, dia] = hoy().split('-').map(Number);
     $('diario').hidden = ver.anio !== anio || ver.mes !== mes;
@@ -58,37 +57,7 @@ export function iniciarResumen({ alFallarToken, alElegirCategoria }) {
     $('diario-cifra').textContent = enSoles(disponible > 0 ? Math.floor(Math.round(disponible * 100) / quedan) / 100 : 0);
     $('diario-nota').textContent = disponible <= 0 ? 'Ya no te queda disponible este mes.'
       : quedan === 1 ? 'Es lo que puedes gastar hoy, último día del mes.' : `Es lo que puedes gastar cada día. Quedan ${quedan} días, contando hoy.`;
-
-    const objetivo = leer('objetivo');
-    $('objetivo').hidden = !objetivo;
-    $('objetivo-cambiar').textContent = objetivo ? 'Cambiar objetivo' : 'Poner objetivo diario';
-    if (!objetivo) return;
-    const { total } = gastoVariable(anio, mes, dia, dia);
-    const resto = Math.round((objetivo - total) * 100) / 100;
-    $('objetivo-hoy').textContent = `${enSoles(total)} de ${enSoles(objetivo)}`;
-    $('objetivo-barra').style.width = `${Math.min(total / objetivo * 100, 100)}%`;
-    $('objetivo-nota').textContent = resto > 0 ? `Te quedan ${enSoles(resto)} para cumplir tu objetivo de hoy.`
-      : resto === 0 ? 'Llegaste justo a tu objetivo de hoy.' : `Te pasaste ${enSoles(-resto)} de tu objetivo de hoy.`;
   }
-  const campo = $('form-objetivo').elements.objetivo;
-  const abrirObjetivo = (abierto) => {
-    $('form-objetivo').hidden = !abierto;
-    $('objetivo-cambiar').hidden = abierto;
-  };
-  const form = formulario($('form-objetivo'), async () => {
-    const monto = leerMonto(campo.value);
-    if (!(monto > 0)) throw new Error('Escribe un monto mayor que cero, por ejemplo 40.');
-    escribir('objetivo', monto);
-    campo.blur();
-    abrirObjetivo(false);
-    vista.repintar();
-  });
-  $('objetivo-cambiar').addEventListener('click', () => {
-    campo.value = leer('objetivo') || '';
-    form.limpiar();
-    abrirObjetivo(true);
-    campo.focus();
-  });
 
   /* ---------- Comparación con el mes anterior ---------- */
   let pidiendo = null;
@@ -96,9 +65,7 @@ export function iniciarResumen({ alFallarToken, alElegirCategoria }) {
   function pintarComparacion() {
     const [anioAntes, mesAntes] = ver.mes === 1 ? [ver.anio - 1, 12] : [ver.anio, ver.mes - 1];
     const [anio, mes, dia] = hoy().split('-').map(Number);
-    const enCurso = ver.anio === anio && ver.mes === mes;
-    // Con el mes a medias se comparan los mismos días; si no, el mes actual siempre parecería mejor.
-    const hasta = enCurso ? dia : 31;
+    const sinTerminar = ver.anio === anio && ver.mes === mes && dia < 30;
     const nombres = [MESES[ver.mes - 1], MESES[mesAntes - 1]];
     const antes = nombres[1].toLowerCase();
     $('comparacion-titulo').textContent = `Gasto comparado con ${antes}`;
@@ -110,12 +77,12 @@ export function iniciarResumen({ alFallarToken, alElegirCategoria }) {
       if (fallo !== anioAntes) traer(anioAntes);
       return;
     }
-    const datos = [gastoVariable(ver.anio, ver.mes, 1, hasta), gastoVariable(anioAntes, mesAntes, 1, hasta)];
+    const datos = [gastoVariable(ver.anio, ver.mes), gastoVariable(anioAntes, mesAntes)];
     const dif = Math.round((datos[0].total - datos[1].total) * 100) / 100;
     const hayAntes = datos[1].total > 0;
     $('comparacion-cifra').textContent = !hayAntes ? '' : dif === 0 ? 'Gastaste lo mismo' : `${enSoles(Math.abs(dif))} ${dif > 0 ? 'más' : 'menos'}`;
     $('comparacion-nota').textContent = (hayAntes ? '' : `No hay gastos en ${antes} para comparar. `)
-      + (enCurso ? (dia === 1 ? 'Solo el día 1 de cada mes' : `Del 1 al ${dia} de cada mes`) + ', sin ahorro ni inversiones.' : 'Meses completos, sin ahorro ni inversiones.');
+      + 'Del 1 al 30 de cada mes, sin ahorro ni inversiones.' + (sinTerminar ? ` ${nombres[0]} todavía no termina.` : '');
     $('comparacion').replaceChildren(...datos.map((d, i) => crear('div', {},
       crear('h3', {}, nombres[i]), crear('p', { class: 'total' }, enSoles(d.total)),
       crear('p', { class: 'nota top' }, d.categorias.length ? 'Top 3 de categorías' : 'Sin gastos'),
@@ -233,5 +200,5 @@ export function iniciarResumen({ alFallarToken, alElegirCategoria }) {
   });
   new ResizeObserver(() => { if (!$('resumen').hidden && leerAnio(ver.anio)) pintarTendencia(); }).observe($('resumen'));
 
-  return { mostrar() { fallo = null; abrirObjetivo(false); vista.mostrar(); }, repintar: vista.repintar };
+  return { mostrar() { fallo = null; vista.mostrar(); }, repintar: vista.repintar };
 }

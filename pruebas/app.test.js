@@ -72,28 +72,25 @@ test('app en el navegador', { skip: falta }, async (t) => {
     await ir('anterior', anio - 1); assert.equal(await n('.punto-gasto'), 10, 'marzo a diciembre'); assert.equal((await p.getAttribute('#lineas .linea-gasto', 'points')).split(' ').length, 10);
     await ir('siguiente', anio + 1); assert.equal(await n('.punto-gasto'), 3, 'febrero a abril'); await ir('siguiente', anio + 2); assert.equal(await n('circle'), 0); assert.deepEqual(p.errores, []);
   });
-  await t.test('por día, objetivo, categoría tocable y comparación con el mes anterior', async () => {
+  await t.test('por día, categoría tocable y comparación con el mes anterior', async () => {
     const p = await abrir(), T = (x) => p.textContent(x);
     const poner = async (a, movs, plan = []) => p.evaluate(([a, m, plan]) => { localStorage['finanzas.datos.' + a] = JSON.stringify({ actualizado: Date.now(), movimientos: m.map(([fecha, tipo, categoria, monto], i) => ({ id: 'dia-' + a + i, fecha, tipo, categoria, monto, contexto: '', origen: 'manual' })) }); const c = JSON.parse(localStorage['finanzas.config']); c.distribuciones = plan; localStorage['finanzas.config'] = JSON.stringify(c); }, [a, movs, plan]);
     await p.waitForFunction(() => localStorage['finanzas.config']); await p.waitForTimeout(300); await p.context().setOffline(true);
     // 18 de marzo de 2027: quedan 14 días contando hoy.
     await p.clock.setFixedTime(new Date('2027-03-18T17:00:00Z')); const M = (m, d) => `2027-${m}-${d}`;
     await poner(2027, [[M('03', '02'), 'Ingreso', 'Sueldo', 1000], [M('03', '05'), 'Gasto', 'Comida', 100], [M('03', '18'), 'Gasto', 'Salud', 30], [M('03', '18'), 'Gasto', 'Inversión', 200], [M('03', '06'), 'Gasto', 'ahorros', 50], [M('03', '07'), 'Gasto', 'Otros', 20], [M('03', '08'), 'Gasto', 'Compras', 10],
-      [M('02', '10'), 'Gasto', 'Comida', 60], [M('02', '18'), 'Gasto', 'Transporte', 40], [M('02', '19'), 'Gasto', 'Salud', 500], [M('02', '03'), 'Gasto', 'Inversiones', 900]]);
+      [M('02', '10'), 'Gasto', 'Comida', 60], [M('02', '18'), 'Gasto', 'Transporte', 40], [M('02', '19'), 'Gasto', 'Salud', 500], [M('02', '03'), 'Gasto', 'Inversiones', 900], [M('01', '30'), 'Gasto', 'Otros', 25], [M('01', '31'), 'Gasto', 'Otros', 70]]);
     await p.click('#nav >> text=Resumen'); for (let i = 0; i < 40 && !(await T('#resumen .anio') === '2027' && await p.inputValue('#resumen .selector-mes select') === '3'); i++) await p.click('#resumen .' + (await T('#resumen .anio') < '2027' || (await T('#resumen .anio') === '2027' && Number(await p.inputValue('#resumen .selector-mes select')) < 3) ? 'siguiente' : 'anterior'));
     assert.equal(await T('#disponible'), 'S/ 590.00'); assert.equal(await T('#diario-cifra'), 'S/ 42.14', '590 / 14, hacia abajo'); assert.match(await T('#diario-nota'), /Quedan 14 días/);
-    assert.equal(await p.isVisible('#objetivo'), false); await p.click('text=Poner objetivo diario'); await p.fill('#campo-objetivo', '0'); await p.click('#form-objetivo button'); await esperar(p, '#form-objetivo .error', /mayor que cero/);
-    await p.fill('#campo-objetivo', '40'); await p.click('#form-objetivo button'); await esperar(p, '#objetivo-hoy', /^S\/ 30\.00 de S\/ 40\.00$/); assert.match(await T('#objetivo-nota'), /Te quedan S\/ 10\.00/); assert.equal(await p.isVisible('#form-objetivo'), false);
-    await p.click('text=Cambiar objetivo'); assert.equal(await p.inputValue('#campo-objetivo'), '40'); await p.fill('#campo-objetivo', '25'); await p.click('#form-objetivo button'); await esperar(p, '#objetivo-nota', /Te pasaste S\/ 5\.00/);
-    // mismos días de cada mes, sin ahorro ni inversiones
-    assert.equal(await T('#comparacion-titulo'), 'Gasto comparado con febrero'); assert.equal(await T('#comparacion-cifra'), 'S/ 60.00 más'); assert.match(await T('#comparacion-nota'), /Del 1 al 18/);
+    // del 1 al 30 de cada mes (el 31 no cuenta), sin ahorro ni inversiones
+    assert.equal(await T('#comparacion-titulo'), 'Gasto comparado con febrero'); assert.equal(await T('#comparacion-cifra'), 'S/ 440.00 menos'); assert.match(await T('#comparacion-nota'), /Del 1 al 30 .*Marzo todavía no termina/);
     const cols = () => p.locator('#comparacion > div').evaluateAll((d) => d.map((x) => [x.querySelector('.total').textContent, ...[...x.querySelectorAll('li span:first-child')].map((s) => s.textContent)]));
-    assert.deepEqual(await cols(), [['S/ 160.00', 'Comida', 'Salud', 'Otros'], ['S/ 100.00', 'Comida', 'Transporte']]);
+    assert.deepEqual(await cols(), [['S/ 160.00', 'Comida', 'Salud', 'Otros'], ['S/ 600.00', 'Salud', 'Comida', 'Transporte']]);
     // tocar una categoría muestra solo sus gastos; la pestaña vuelve a mostrar todo
     await p.click('#ranking >> text=Comida'); await p.waitForSelector('#movimientos:visible'); assert.equal(await p.locator('#lista-movimientos li').count(), 1); assert.equal(await T('#filtro-total'), 'S/ 100.00'); await p.click('text=Ver todos'); assert.equal(await p.locator('#lista-movimientos li').count(), 7);
     await p.click('#nav >> text=Resumen'); await p.click('#ranking >> text=Salud'); await p.click('#lista-movimientos button'); await p.click('#editar >> text=Volver'); assert.equal(await p.locator('#lista-movimientos li').count(), 1, 'al volver de editar sigue el filtro'); await p.click('#nav >> text=Movimientos'); assert.equal(await p.locator('#lista-movimientos li').count(), 7);
     // mes pasado: completo y sin "Por día"; enero necesita diciembre del año anterior
-    await p.click('#nav >> text=Resumen'); await p.click('#resumen .anterior'); assert.equal(await p.isVisible('#diario'), false); assert.match(await T('#comparacion-nota'), /No hay gastos en enero.*Meses completos/); assert.equal((await cols())[0][0], 'S/ 600.00');
+    await p.click('#nav >> text=Resumen'); await p.click('#resumen .anterior'); assert.equal(await p.isVisible('#diario'), false); assert.equal(await T('#comparacion-cifra'), 'S/ 575.00 más'); assert.doesNotMatch(await T('#comparacion-nota'), /todavía/); assert.deepEqual(await cols(), [['S/ 600.00', 'Salud', 'Comida', 'Transporte'], ['S/ 25.00', 'Otros']]);
     await p.evaluate(() => localStorage.removeItem('finanzas.datos.2026')); await p.click('#resumen .anterior'); await esperar(p, '#comparacion-nota', /No se pudieron traer los datos de diciembre de 2026/);
     await p.context().setOffline(false); await p.click('#resumen .pie button'); await p.waitForSelector('#comparacion:visible'); assert.deepEqual(p.errores, []);
   });
