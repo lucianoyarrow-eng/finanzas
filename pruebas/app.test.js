@@ -53,14 +53,24 @@ test('app en el navegador', { skip: falta }, async (t) => {
     g.sim.api('guardarDistribucion', { anio: 2030, mes: 4, gastar: 600, ahorrar: 0, invertir: 0 });
     await ir('2030', '3'); await esperar(p, '#disponible', /^S\/ 919\.70$/); assert.equal(await T('#gastado'), 'S/ 80.30'); assert.equal(await T('#ingresado'), 'S/ 1,000.00');
     assert.deepEqual(await p.locator('#ranking li').allTextContents(), ['SaludS/ 80.00', 'ComidaS/ 0.30']);
-    await p.click('[data-mes="4"]'); assert.equal(await T('#disponible'), 'S/ −900.00'); assert.match(await T('#disponible-nota'), /600/); assert.equal(await p.inputValue('#resumen .selector-mes select'), '4'); assert.equal(await T('#tendencia-gastos'), 'S/ 1,500.00');
-    await p.click('[data-mes="1"]'); assert.match(await T('#ranking-vacio'), /Sin gastos en enero/); await p.click('#resumen .anterior'); await esperar(p, '#gastado', /^S\/ 7\.00$/); assert.equal(await T('#resumen .anio'), '2029');
+    await p.click('#tendencia [data-mes="4"]'); assert.equal(await T('#disponible'), 'S/ −900.00'); assert.match(await T('#disponible-nota'), /600/); assert.equal(await p.inputValue('#resumen .selector-mes select'), '4'); assert.equal(await T('#tendencia-gastos'), 'S/ 1,500.00');
+    await p.click('#lineas [data-mes="1"]'); assert.match(await T('#ranking-vacio'), /Sin gastos en enero/); await p.click('#resumen .anterior'); await esperar(p, '#gastado', /^S\/ 7\.00$/); assert.equal(await T('#resumen .anio'), '2029');
     await p.click('text=Ver en tabla'); assert.equal(await p.locator('#tabla-anual tr').last().textContent(), 'Dic0.007.00−7.00');
     // lo recién guardado se ve de inmediato, aunque ya no haya internet
     await ir('2030', '3'); await p.click('#nav >> text=Registrar'); await teclear(p, '9'); await p.click('text=Compras'); await p.fill('#fecha', '2030-03-05'); await boton(p).click({ force: true }); await esperar(p, '#guardar', /Guardado ✓/);
     await p.context().setOffline(true); await p.click('#nav >> text=Resumen'); assert.equal(await T('#gastado'), 'S/ 89.30');
     await p.click('#resumen .pie button'); await esperar(p, '#resumen .pie p', /No hay internet.*guardados hoy/); assert.equal(await T('#gastado'), 'S/ 89.30');
     await ir('2031', '1'); await esperar(p, '#resumen .pie p', /No se pudieron traer/); assert.equal(await p.isVisible('#resumen .datos'), false); await p.context().setOffline(false); await p.click('#resumen .pie button'); await p.waitForSelector('#resumen .datos:visible'); assert.deepEqual(p.errores, []);
+  });
+  await t.test('gráfico de líneas: un punto por mes, sin inventar ceros antes del primer dato ni en meses futuros', async () => {
+    const p = await abrir(), hoy = new Date(Date.now() - 5 * 3600e3), anio = hoy.getUTCFullYear(), mes = hoy.getUTCMonth() + 1, n = (s) => p.locator('#lineas ' + s).count();
+    const poner = async (a, movs) => { await p.evaluate(([a, m]) => { localStorage['finanzas.datos.' + a] = JSON.stringify({ actualizado: Date.now(), movimientos: m.map(([mes, tipo, monto], i) => ({ id: 'linea-' + a + i, fecha: `${a}-${mes}-10`, tipo, categoria: 'Otros', monto, contexto: '', origen: 'manual' })) }); }, [a, movs]); };
+    await p.waitForFunction(() => localStorage['finanzas.config']); await p.context().setOffline(true);
+    await poner(anio - 1, [['03', 'Gasto', 50], ['05', 'Ingreso', 200]]); await poner(anio, [['01', 'Gasto', 50]]); await poner(anio + 1, [['02', 'Gasto', 5], ['04', 'Gasto', 5]]); await poner(anio + 2, []);
+    await p.click('#nav >> text=Resumen'); assert.equal(await n('.punto-gasto'), mes, 'hasta el mes actual'); assert.equal(await n('.punto-ingreso'), mes);
+    const ir = async (b, a) => { while (await p.textContent('#resumen .anio') !== String(a)) await p.click('#resumen .' + b); };
+    await ir('anterior', anio - 1); assert.equal(await n('.punto-gasto'), 10, 'marzo a diciembre'); assert.equal((await p.getAttribute('#lineas .linea-gasto', 'points')).split(' ').length, 10);
+    await ir('siguiente', anio + 1); assert.equal(await n('.punto-gasto'), 3, 'febrero a abril'); await ir('siguiente', anio + 2); assert.equal(await n('circle'), 0); assert.deepEqual(p.errores, []);
   });
   await t.test('el resumen coincide con las hojas de Google', async () => {
     g.sim.libro.getSheetByName('Config').getRange('B1').setValue(2030); const c = g.sim.calcular();

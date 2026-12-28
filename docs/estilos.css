@@ -171,15 +171,22 @@ input:focus-visible, textarea:focus-visible { outline: none; box-shadow: inset 0
 
 .leyenda { display: flex; flex-wrap: wrap; gap: 2px 16px; margin: 8px 0 14px; font-size: 16px; }
 .leyenda b { flex-basis: 100%; font-weight: 400; color: var(--suave); }
-#tendencia { min-height: 190px; }
-#tendencia svg { display: block; }
+#tendencia, #lineas { min-height: 190px; }
+#tendencia svg, #lineas svg { display: block; }
+.resumen h3 { margin-top: 28px; font-size: 17px; font-weight: 700; line-height: 1.3; }
+.leyenda svg { margin-right: 7px; }
+.linea-ingreso, .linea-gasto { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.linea-ingreso { stroke: var(--ingreso); }
+.linea-gasto { stroke: var(--gasto); }
+.punto-ingreso { fill: var(--ingreso); stroke: var(--papel); stroke-width: 1.5; }
+.punto-gasto { fill: var(--papel); stroke: var(--gasto); stroke-width: 2.5; }
 .guia { stroke: var(--linea); stroke-width: 1; }
 .eje { fill: var(--suave); font: 13px "Hanken", system-ui, sans-serif; }
 .banda { fill: var(--pulsado); }
 .mes { cursor: pointer; outline: none; }
 .mes[aria-pressed="true"] .eje { fill: var(--tinta); font-weight: 700; }
-.mes .ingreso { fill: var(--ingreso); }
-.mes .gasto { fill: var(--gasto); }
+#tendencia .ingreso { fill: var(--ingreso); }
+#tendencia .gasto { fill: var(--gasto); }
 .toque { fill: transparent; }
 .mes:focus-visible .toque { stroke: var(--tinta); stroke-width: 2; }
 
