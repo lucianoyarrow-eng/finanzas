@@ -33,13 +33,13 @@ test('app en el navegador', { skip: !playwright && 'requiere playwright' }, asyn
     await p.fill('#token', 'aaaa-aaaa-aaaa-aaaa-aaaa-aaaa'); await p.click('#conectar'); await esperar(p, '#conexion-error', /no coincide/);
     g.modo = 'html'; await p.click('#conectar'); await esperar(p, '#conexion-error', /Cualquier usuario/); g.modo = 'normal';
     await p.fill('#token', g.sim.est.props.TOKEN.toUpperCase().replace(/-/g, ' ')); await p.click('#conectar'); await p.waitForSelector('#registro:visible');
-    await p.click('#abrir-ajustes'); assert.equal(await p.inputValue('#token'), '', 'el token no se vuelve a mostrar'); assert.deepEqual(p.errores, []);
+    await p.click('text=Ajustes'); assert.equal(await p.inputValue('#token'), '', 'el token no se vuelve a mostrar'); assert.deepEqual(p.errores, []);
   });
   await t.test('registra gasto e ingreso sin preflight', async () => {
     g.metodos.length = 0; const p = await abrir(); await teclear(p, '1234.567'); assert.equal(await p.textContent('#cifra'), '1,234.56');
     await p.click('text=Comida'); await p.fill('#contexto', 'Menú'); await boton(p).click({ force: true }); await esperar(p, '#guardar', /Guardado ✓\s+S\/ 1,234\.56 en Comida/);
     assert.equal(await p.textContent('#cifra'), '0'); assert.equal(await p.inputValue('#contexto'), '');
-    await p.click('text=Ingreso'); await teclear(p, '1500'); await p.click('text=Sueldo'); await boton(p).click({ force: true }); await esperar(p, '#guardar', /en Sueldo/);
+    await p.click('.tipos >> text=Ingreso'); await teclear(p, '1500'); await p.click('text=Sueldo'); await boton(p).click({ force: true }); await esperar(p, '#guardar', /en Sueldo/);
     const m = movs(); assert.deepEqual(m.map((f) => [f[2], f[3], f[4], f[5]]), [['Gasto', 'Comida', 'Menú', 1234.56], ['Ingreso', 'Sueldo', '', 1500]]);
     assert.ok(!g.metodos.some((x) => x.startsWith('OPTIONS'))); assert.ok(g.metodos.some((x) => x.includes('googleusercontent'))); assert.deepEqual(p.errores, []);
   });
@@ -63,10 +63,32 @@ test('app en el navegador', { skip: !playwright && 'requiere playwright' }, asyn
     await teclear(p, '3'); await p.click('text=Mascota'); await p.fill('#fecha', '2027-02-28'); assert.match(await p.textContent('#fecha-texto'), /28 feb/i); await boton(p).click({ force: true }); await esperar(p, '#guardar', /Mascota/);
     assert.equal(movs().at(-1)[1].toISOString().slice(0, 10), '2027-02-28'); assert.equal(await p.textContent('#fecha-texto'), 'Hoy');
   });
+  await t.test('resumen: cifras, orden, cambio de mes y de año, copia local y sin internet', async () => {
+    const p = await abrir(); await p.click('#nav >> text=Resumen');
+    const T = (sel) => p.textContent(sel), ir = async (anio, mes) => { while (await T('#anio-visible') !== anio) await p.click(Number(anio) > Number(await T('#anio-visible')) ? '#mes-siguiente' : '#mes-anterior'); await p.selectOption('#mes', mes); };
+    const id = require('crypto').randomUUID, x = (fecha, tipo, categoria, monto) => ({ id: id(), fecha, tipo, categoria, monto, contexto: '' });
+    assert.ok(g.sim.api('crear', { transacciones: [x('2030-03-01', 'Gasto', 'Comida', 0.1), x('2030-03-31', 'Gasto', 'Comida', 0.2), x('2030-03-15', 'Gasto', 'Salud', 80), x('2030-03-02', 'Ingreso', 'Sueldo', 1000), x('2030-04-01', 'Gasto', 'Otros', 1500), x('2029-12-31', 'Gasto', 'Otros', 7)] }).ok);
+    g.sim.api('guardarDistribucion', { anio: 2030, mes: 4, gastar: 600, ahorrar: 0, invertir: 0 });
+    await ir('2030', '3'); await esperar(p, '#disponible', /^S\/ 919\.70$/); assert.equal(await T('#gastado'), 'S/ 80.30'); assert.equal(await T('#ingresado'), 'S/ 1,000.00');
+    assert.deepEqual(await p.locator('#ranking li').allTextContents(), ['SaludS/ 80.00', 'ComidaS/ 0.30']);
+    await p.click('[data-mes="4"]'); assert.equal(await T('#disponible'), 'S/ −900.00'); assert.match(await T('#disponible-nota'), /600/); assert.equal(await p.inputValue('#mes'), '4'); assert.equal(await T('#tendencia-gastos'), 'S/ 1,500.00');
+    await p.click('[data-mes="1"]'); assert.match(await T('#ranking-vacio'), /Sin gastos en enero/); await p.click('#mes-anterior'); await esperar(p, '#gastado', /^S\/ 7\.00$/); assert.equal(await T('#anio-visible'), '2029');
+    await p.click('text=Ver en tabla'); assert.equal(await p.locator('#tabla-anual tr').last().textContent(), 'Dic0.007.00−7.00');
+    // lo recién guardado se ve de inmediato, aunque ya no haya internet
+    await ir('2030', '3'); await p.click('#nav >> text=Registrar'); await teclear(p, '9'); await p.click('text=Compras'); await p.fill('#fecha', '2030-03-05'); await boton(p).click({ force: true }); await esperar(p, '#guardar', /Guardado ✓/);
+    await p.context().setOffline(true); await p.click('#nav >> text=Resumen'); assert.equal(await T('#gastado'), 'S/ 89.30');
+    await p.click('#actualizar'); await esperar(p, '#resumen-estado', /No hay internet.*guardados hoy/); assert.equal(await T('#gastado'), 'S/ 89.30');
+    await ir('2031', '1'); await esperar(p, '#resumen-estado', /No se pudieron traer/); assert.equal(await p.isVisible('#resumen-datos'), false); await p.context().setOffline(false); await p.click('#actualizar'); await p.waitForSelector('#resumen-datos:visible'); assert.deepEqual(p.errores, []);
+  });
+  await t.test('el resumen coincide con las hojas de Google', async () => {
+    g.sim.libro.getSheetByName('Config').getRange('B1').setValue(2030); const c = g.sim.calcular();
+    assert.equal(Math.round(c('Marzo', 'N15') * 100), 91070); assert.equal(c('Abril', 'N15'), -900);
+  });
   await t.test('entra completa en pantallas chicas, sin desborde', async () => {
     for (const v of [{ width: 375, height: 647 }, { width: 390, height: 763 }, { width: 430, height: 839 }]) {
       const p = await abrir(true, { viewport: v }); await teclear(p, '999999.99');
       const d = await p.evaluate(() => { const e = document.documentElement, m = document.getElementById('monto'); return { alto: e.scrollHeight - innerHeight, ancho: e.scrollWidth - innerWidth, monto: 19 - m.firstElementChild.getBoundingClientRect().left, min: Math.min(...[...document.querySelectorAll('#registro button:not([hidden])')].filter((b) => b.offsetParent).map((b) => b.offsetHeight)) }; });
+      await p.click('#nav >> text=Resumen'); await p.waitForSelector('#tendencia svg'); d.resumen = await p.evaluate(() => Math.max(0, ...[...document.querySelectorAll('#resumen *')].map((e) => Math.ceil(e.getBoundingClientRect().right - innerWidth)))); assert.equal(d.resumen, 0);
       assert.ok(d.alto <= 0 && d.ancho <= 0 && d.monto <= 0 && d.min >= 44, JSON.stringify([v, d]));
     }
   });

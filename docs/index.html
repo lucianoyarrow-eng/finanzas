@@ -32,7 +32,6 @@
       <button type="button" data-tipo="Gasto" aria-pressed="true">Gasto</button>
       <button type="button" data-tipo="Ingreso" aria-pressed="false">Ingreso</button>
     </div>
-    <button type="button" class="enlace" id="abrir-ajustes">Ajustes</button>
   </header>
 
   <p class="monto vacio" id="monto" aria-live="polite" aria-atomic="true"><span class="moneda">S/</span><span id="cifra">0</span></p>
@@ -58,10 +57,50 @@
   <p class="oculto" role="status" id="estado"></p>
 </main>
 
+<main id="resumen" class="resumen" hidden>
+  <h1 class="oculto">Resumen</h1>
+  <header class="selector-mes">
+    <button type="button" id="mes-anterior" aria-label="Mes anterior"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M15 4l-8 8 8 8" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+    <label><select id="mes" aria-label="Mes"></select><span id="anio-visible"></span></label>
+    <button type="button" id="mes-siguiente" aria-label="Mes siguiente"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M9 4l8 8-8 8" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+  </header>
+
+  <div id="resumen-datos" hidden>
+    <section class="principal" aria-label="Resumen del mes">
+      <h2>Disponible</h2>
+      <p id="disponible"></p>
+      <p class="nota" id="disponible-nota"></p>
+      <dl>
+        <div><dt><i class="clave ingreso"></i>Ingresado</dt><dd id="ingresado"></dd></div>
+        <div><dt><i class="clave gasto"></i>Gastado</dt><dd id="gastado"></dd></div>
+      </dl>
+    </section>
+
+    <section>
+      <h2>Gasto por categoría</h2>
+      <p class="nota" id="ranking-vacio"></p>
+      <ol class="ranking" id="ranking"></ol>
+    </section>
+
+    <section>
+      <h2 id="tendencia-titulo"></h2>
+      <p class="leyenda" aria-live="polite"><b id="tendencia-mes"></b>
+        <span><i class="clave ingreso"></i>Ingresos <span id="tendencia-ingresos"></span></span>
+        <span><i class="clave gasto"></i>Gastos <span id="tendencia-gastos"></span></span></p>
+      <div id="tendencia"></div>
+      <details>
+        <summary>Ver en tabla</summary>
+        <table><thead><tr><th scope="col">Mes</th><th scope="col">Ingresos</th><th scope="col">Gastos</th><th scope="col">Balance</th></tr></thead><tbody id="tabla-anual"></tbody></table>
+      </details>
+    </section>
+  </div>
+
+  <footer class="pie"><p class="nota" id="resumen-estado" role="status"></p><button type="button" class="enlace" id="actualizar">Actualizar</button></footer>
+</main>
+
 <main id="conexion" class="pagina" hidden>
   <header class="barra">
     <h1>Conexión</h1>
-    <button type="button" class="enlace" id="cerrar-ajustes" hidden>Volver</button>
   </header>
   <p id="conexion-intro">Conecta la app con tu Google Sheets. Se hace una sola vez y queda guardado solo en este dispositivo.</p>
   <form id="form-conexion" novalidate>
@@ -89,6 +128,12 @@
   </ol>
   <footer><button type="button" class="enlace" id="seguir-navegador">Usarla en el navegador de todos modos</button></footer>
 </main>
+
+<nav id="nav" class="nav" aria-label="Secciones" hidden>
+  <button type="button" data-vista="registro">Registrar</button>
+  <button type="button" data-vista="resumen">Resumen</button>
+  <button type="button" data-vista="conexion">Ajustes</button>
+</nav>
 
 <noscript><p class="pagina">Finanzas necesita JavaScript para funcionar.</p></noscript>
 </body>

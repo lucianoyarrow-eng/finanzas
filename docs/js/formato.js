@@ -1,7 +1,10 @@
 const soles = new Intl.NumberFormat('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const miles = new Intl.NumberFormat('es-PE', { maximumFractionDigits: 0 });
 
-export const enSoles = (n) => `S/ ${soles.format(n)}`;
+export const MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio',
+  'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+
+export const enSoles = (n) => `S/ ${n < 0 ? '−' : ''}${soles.format(Math.abs(n))}`;
 
 /** Muestra lo que se va tecleando sin completar decimales: "1234.5" -> "1,234.5" */
 export function montoEnCurso(texto) {

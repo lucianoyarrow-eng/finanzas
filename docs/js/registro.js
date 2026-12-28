@@ -1,5 +1,6 @@
 import { leer, escribir, quitar } from './almacen.js';
 import { llamar } from './api.js';
+import { anotar } from './datos.js';
 import { enSoles, montoEnCurso, hoy, fechaCorta } from './formato.js';
 
 const $ = (id) => document.getElementById(id);
@@ -163,6 +164,7 @@ export function iniciarRegistro({ alFallarToken }) {
       return;
     }
     quitar('borrador');
+    anotar(t);
     const resumen = `${enSoles(t.monto)} en ${t.categoria}`;
     f = nuevo(t.tipo);
     $('guardar').classList.add('listo');

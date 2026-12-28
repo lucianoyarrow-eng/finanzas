@@ -1,12 +1,10 @@
-import { leer, escribir, quitar } from './almacen.js';
+import { leer, escribir, vaciar } from './almacen.js';
 import { llamar } from './api.js';
+import { guardarConfig, guardarAnio } from './datos.js';
+import { hoy } from './formato.js';
 
 const $ = (id) => document.getElementById(id);
 const limpiarToken = (t) => t.toLowerCase().replace(/[^a-z0-9]/g, '');
-
-export function guardarConfig({ anio, categorias, fuentes, version }) {
-  escribir('config', { anio, categorias, fuentes, version });
-}
 
 export function iniciarConexion({ alConectar, alDesconectar }) {
   const error = (texto) => {
@@ -35,7 +33,11 @@ export function iniciarConexion({ alConectar, alDesconectar }) {
     const texto = $('conectar').firstElementChild;
     texto.textContent = 'Conectando…';
     try {
-      guardarConfig(await llamar('inicio', {}, { url, token }));
+      const anio = Number(hoy().slice(0, 4));
+      const r = await llamar('inicio', { anio }, { url, token });
+      vaciar(); // si antes había otra hoja, no se mezclan sus datos
+      guardarConfig(r);
+      guardarAnio(anio, r.movimientos);
       escribir('conexion', { url, token });
       navigator.storage?.persist?.().catch(() => {});
       $('token').value = '';
@@ -50,7 +52,7 @@ export function iniciarConexion({ alConectar, alDesconectar }) {
 
   $('desconectar').addEventListener('click', () => {
     if (!confirm('¿Borrar la URL y el token de este dispositivo? Tus datos en Google Sheets no se tocan.')) return;
-    ['conexion', 'config', 'borrador'].forEach(quitar);
+    vaciar();
     alDesconectar();
   });
 
@@ -64,7 +66,7 @@ export function iniciarConexion({ alConectar, alDesconectar }) {
       $('conexion-intro').textContent = conexion
         ? 'Este dispositivo ya está conectado. Para cambiar la conexión, escribe el token otra vez.'
         : 'Conecta la app con tu Google Sheets. Se hace una sola vez y queda guardado solo en este dispositivo.';
-      $('cerrar-ajustes').hidden = $('desconectar').hidden = !conexion;
+      $('desconectar').hidden = !conexion;
       const v = leer('config')?.version;
       $('version').textContent = v ? `Versión de la API: ${v}` : '';
     },

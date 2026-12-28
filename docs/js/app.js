@@ -1,14 +1,16 @@
 import { leer } from './almacen.js';
-import { llamar } from './api.js';
-import { iniciarConexion, guardarConfig } from './conexion.js';
+import { refrescar } from './datos.js';
+import { hoy } from './formato.js';
+import { iniciarConexion } from './conexion.js';
 import { iniciarRegistro } from './registro.js';
+import { iniciarResumen } from './resumen.js';
 
 const $ = (id) => document.getElementById(id);
-const VISTAS = ['registro', 'conexion', 'instalar'];
+const VISTAS = ['registro', 'resumen', 'conexion', 'instalar'];
 
-const registro = iniciarRegistro({
-  alFallarToken: (err) => { ver('conexion'); conexion.error(err.message); }
-});
+const alFallarToken = (err) => { ver('conexion'); conexion.error(err.message); };
+const registro = iniciarRegistro({ alFallarToken });
+const resumen = iniciarResumen({ alFallarToken });
 const conexion = iniciarConexion({
   alConectar: () => ver('registro'),
   alDesconectar: () => ver('conexion')
@@ -16,7 +18,13 @@ const conexion = iniciarConexion({
 
 function ver(vista) {
   VISTAS.forEach((v) => { $(v).hidden = v !== vista; });
+  $('nav').hidden = !leer('conexion');
+  document.querySelectorAll('#nav button').forEach((b) => {
+    if (b.dataset.vista === vista) b.setAttribute('aria-current', 'page');
+    else b.removeAttribute('aria-current');
+  });
   if (vista === 'registro') registro.mostrar();
+  if (vista === 'resumen') resumen.mostrar();
   if (vista === 'conexion') conexion.mostrar();
   scrollTo(0, 0);
 }
@@ -25,18 +33,22 @@ function ver(vista) {
 async function actualizarConfig() {
   try {
     const antes = JSON.stringify(leer('config'));
-    guardarConfig(await llamar('inicio'));
+    await refrescar(Number(hoy().slice(0, 4)));
     if (JSON.stringify(leer('config')) !== antes && !$('registro').hidden) registro.mostrar();
   } catch (err) {
-    if (err.codigo === 'TOKEN') { ver('conexion'); conexion.error(err.message); }
+    if (err.codigo === 'TOKEN') alFallarToken(err);
   }
 }
 
-$('abrir-ajustes').addEventListener('click', () => ver('conexion'));
-$('cerrar-ajustes').addEventListener('click', () => ver('registro'));
+$('nav').addEventListener('click', (e) => {
+  const vista = e.target.closest('button')?.dataset.vista;
+  if (vista) ver(vista);
+});
 $('seguir-navegador').addEventListener('click', () => ver('conexion'));
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden && !$('registro').hidden) registro.refrescar();
+  if (document.hidden) return;
+  if (!$('registro').hidden) registro.refrescar();
+  if (!$('resumen').hidden) resumen.mostrar();
 });
 
 // Las cifras se miden de nuevo cuando termina de cargar la tipografía.

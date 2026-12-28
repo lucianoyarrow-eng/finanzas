@@ -2,7 +2,7 @@
 
 App personal para registrar gastos e ingresos desde el iPhone. Los datos viven en un Google Sheets propio.
 
-**Estado:** Fase 2 (registrar gastos e ingresos desde el iPhone). Siguen: dashboard, y edición/recurrentes/offline.
+**Estado:** Fase 3 (registro y dashboard). Siguen: editar y borrar, distribución, recurrentes y cola offline.
 
 ## Cómo está armado
 
@@ -22,6 +22,7 @@ Este repositorio es público, porque GitHub Pages gratis lo exige. **Nunca** gua
 - **Enero a Diciembre y Resumen:** solo fórmulas. No escribas en ellas.
 
 "Disponible" es lo asignado a *Para gastar* menos lo gastado; sin distribución definida, ingresos menos gastos.
+El dashboard de la app usa esa misma regla y guarda una copia de cada año en el teléfono para abrir sin internet.
 "Tasa de ahorro" es ahorrado entre ingresos; lo invertido se muestra aparte.
 
 ## Instalación de la API
