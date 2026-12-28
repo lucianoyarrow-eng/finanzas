@@ -8,7 +8,9 @@
   --linea: #d6d6d6;
   --pulsado: #ededed;
   --gasto: #c80f4b;
-  --ingreso: #0072a8;
+  /* Verde luminoso en gráficos: así se separa del rojo también con daltonismo. El fuerte es para botones y texto. */
+  --ingreso: #12a150;
+  --ingreso-fuerte: #0a7d3c;
   --sobre-acento: #ffffff;
   --fecha: #e2e2e2;
   --sobre-fecha: #111111;
@@ -26,7 +28,8 @@
     --linea: #333333;
     --pulsado: #1f1f1f;
     --gasto: #f0517f;
-    --ingreso: #2f9fd6;
+    --ingreso: #3ecf83;
+    --ingreso-fuerte: #3ecf83;
     --sobre-acento: #000000;
     --fecha: #333333;
     --sobre-fecha: #f2f2f2;
@@ -67,7 +70,7 @@ input:focus-visible, textarea:focus-visible { outline: none; box-shadow: inset 0
   min-height: calc(100vh - var(--nav)); min-height: calc(100dvh - var(--nav)); max-width: 480px; margin: 0 auto;
   padding: var(--arriba) env(safe-area-inset-right) 0 env(safe-area-inset-left);
 }
-.registro[data-tipo="Ingreso"] { --acento: var(--ingreso); }
+.registro[data-tipo="Ingreso"] { --acento: var(--ingreso-fuerte); }
 
 .tipos { display: flex; gap: 20px; }
 .tipos button { min-height: 48px; font-size: 19px; color: var(--suave); }
