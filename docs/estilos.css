@@ -10,8 +10,8 @@
   --gasto: #c80f4b;
   --ingreso: #0072a8;
   --sobre-acento: #ffffff;
-  --fecha: #ffe08a;
-  --sobre-fecha: #3d2f00;
+  --fecha: #e2e2e2;
+  --sobre-fecha: #111111;
   --margen: 20px;
   --nav: calc(50px + env(safe-area-inset-bottom));
   --alto-cat: 52px;
@@ -26,8 +26,8 @@
     --gasto: #f0517f;
     --ingreso: #2f9fd6;
     --sobre-acento: #000000;
-    --fecha: #3d3000;
-    --sobre-fecha: #ffd95e;
+    --fecha: #333333;
+    --sobre-fecha: #f2f2f2;
   }
 }
 
