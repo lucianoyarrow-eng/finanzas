@@ -15,6 +15,8 @@
   --margen: 20px;
   --nav: calc(50px + env(safe-area-inset-bottom));
   --alto-cat: 52px;
+  /* 8px extra: iOS difumina el borde superior y el encabezado se veía borroso. */
+  --arriba: calc(env(safe-area-inset-top) + 8px);
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -52,7 +54,7 @@ input:focus-visible, textarea:focus-visible { outline: none; box-shadow: inset 0
 .enlace { min-height: 44px; color: var(--suave); font-size: 16px; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
 
 /* Ajustes, arriba a la derecha. Toma el alto del encabezado de cada pestaña. */
-.engranaje { position: absolute; z-index: 1; top: env(safe-area-inset-top); right: max(0px, calc(50% - 240px)); width: 64px; height: 48px; display: grid; place-items: center; color: var(--suave); }
+.engranaje { position: absolute; z-index: 1; top: var(--arriba); right: max(0px, calc(50% - 240px)); width: 64px; height: 48px; display: grid; place-items: center; color: var(--suave); }
 .engranaje:active { background: var(--pulsado); }
 .engranaje[data-en="resumen"], .engranaje[data-en="movimientos"] { height: 60px; }
 .engranaje[data-en="recurrentes"] { height: 72px; }
@@ -63,7 +65,7 @@ input:focus-visible, textarea:focus-visible { outline: none; box-shadow: inset 0
   display: grid; grid-template-columns: 100%;
   grid-template-rows: auto minmax(84px, 1fr) auto auto minmax(200px, 1.7fr) auto auto;
   min-height: calc(100vh - var(--nav)); min-height: calc(100dvh - var(--nav)); max-width: 480px; margin: 0 auto;
-  padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
+  padding: var(--arriba) env(safe-area-inset-right) 0 env(safe-area-inset-left);
 }
 .registro[data-tipo="Ingreso"] { --acento: var(--ingreso); }
 
@@ -137,7 +139,7 @@ input:focus-visible, textarea:focus-visible { outline: none; box-shadow: inset 0
 .nav button[aria-current] { color: var(--tinta); font-weight: 700; box-shadow: inset 0 3px var(--tinta); }
 
 /* ---------- Resumen ---------- */
-.resumen { max-width: 480px; margin: 0 auto; padding: env(safe-area-inset-top) 0 calc(16px + var(--nav)); }
+.resumen { max-width: 480px; margin: 0 auto; padding: var(--arriba) 0 calc(16px + var(--nav)); }
 .selector-mes { display: flex; align-items: center; justify-content: space-between; min-height: 60px; padding-right: 64px; }
 .selector-mes button { width: 60px; height: 60px; display: grid; place-items: center; }
 .selector-mes button:active { background: var(--pulsado); }
@@ -209,7 +211,7 @@ thead th { border-top: 0; color: var(--suave); }
 .pagina {
   --acento: var(--tinta); --sobre-acento: var(--papel);
   display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; max-width: 480px; margin: 0 auto;
-  padding: env(safe-area-inset-top) 0 calc(12px + var(--nav));
+  padding: var(--arriba) 0 calc(12px + var(--nav));
 }
 .pagina .barra { min-height: 72px; }
 .pagina h1 { font-size: 34px; font-weight: 650; line-height: 1.1; letter-spacing: -.03em; }
@@ -248,7 +250,7 @@ fieldset { display: flex; border: 0; padding: 0; border-top: 1px solid var(--lin
   .monto { font-size: 72px; }
   .detalle > * { min-height: 46px; }
   :root { --alto-cat: 46px; }
-  .registro:has(.aviso:not([hidden])) .categorias { --alto-cat: 36px; }
+  .registro:has(.aviso:not([hidden])) .categorias { --alto-cat: 35px; }
   .teclado button { min-height: 44px; font-size: 29px; }
   .guardar { min-height: 56px; }
 }
