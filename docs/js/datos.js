@@ -94,8 +94,8 @@ const porCategoria = (gastos) => [...new Set(gastos.map((m) => m.categoria))]
   .map((nombre) => ({ nombre, monto: sumar(gastos.filter((m) => m.categoria === nombre)) }))
   .sort((a, b) => b.monto - a.monto || a.nombre.localeCompare(b.nombre, 'es'));
 
-/** Ahorro e inversión son montos fijos: no cuentan en la comparación entre meses. */
-const esFijo = (categoria) => /^(ahorr|inver[st])/.test(categoria.normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase());
+/** Ahorro e inversión son montos fijos: no cuentan en la comparación entre meses ni en el gráfico de pie. */
+export const esFijo = (categoria) => /^(ahorr|inver[st])/.test(categoria.normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase());
 
 /** Gasto del 1 al 30, sin ahorro ni inversiones: así los meses de 31 días no salen con ventaja. */
 export function gastoVariable(anio, mes) {

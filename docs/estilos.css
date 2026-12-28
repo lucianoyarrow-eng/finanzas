@@ -11,6 +11,8 @@
   /* Verde luminoso en gráficos: así se separa del rojo también con daltonismo. El fuerte es para botones y texto. */
   --ingreso: #12a150;
   --ingreso-fuerte: #0a7d3c;
+  /* Solo para el gráfico de pie. Medidos: cada par se distingue, también con daltonismo. */
+  --pie-1: #1657ea; --pie-2: #f83b00; --pie-3: #8273ff; --pie-4: #363c00; --pie-5: #d86ec6; --pie-6: #0e6659; --pie-7: #42900f; --pie-8: #0007ac; --pie-9: #86440a; --pie-10: #bd145c; --pie-11: #531466; --pie-otros: #8a8a8a;
   --sobre-acento: #ffffff;
   --fecha: #e2e2e2;
   --sobre-fecha: #111111;
@@ -30,6 +32,7 @@
     --gasto: #f0517f;
     --ingreso: #3ecf83;
     --ingreso-fuerte: #3ecf83;
+    --pie-1: #2c67fc; --pie-2: #e9780d; --pie-3: #b09cff; --pie-4: #fccf28; --pie-5: #b61066; --pie-6: #34effd; --pie-7: #71c575; --pie-8: #556394; --pie-9: #90570a; --pie-10: #fda3b9; --pie-11: #8c26c6; --pie-otros: #8f8f8f;
     --sobre-acento: #000000;
     --fecha: #333333;
     --sobre-fecha: #f2f2f2;
@@ -172,6 +175,14 @@ input:focus-visible, textarea:focus-visible { outline: none; box-shadow: inset 0
 #ranking-vacio { margin-top: 8px; }
 .cifra-media { margin-top: 4px; font-size: 38px; font-weight: 300; line-height: 1.2; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
 .cifra-media:empty { display: none; }
+.pie-gasto svg { display: block; margin: 14px auto 0; }
+.pie-gasto path, .pie-gasto circle { stroke: var(--papel); stroke-width: 2; stroke-linejoin: round; cursor: pointer; }
+.pie-gasto text { fill: var(--tinta); font: 600 15px "Hanken", system-ui, sans-serif; text-anchor: middle; dominant-baseline: central; }
+.pie-claves { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 16px; margin-top: 14px; padding: 0; list-style: none; font-size: 15px; letter-spacing: -.015em; }
+.pie-claves li { display: flex; align-items: baseline; min-width: 0; line-height: 1.35; }
+.pie-claves .clave { flex: none; }
+.pie-claves span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.pie-claves b { padding-left: 6px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .comparacion { display: grid; grid-template-columns: 1fr 1fr; margin: 18px calc(-1 * var(--margen)) -24px; border-top: 1px solid var(--linea); }
 .comparacion[hidden] { display: none; }
 .comparacion > div { min-width: 0; padding: 14px var(--margen) 18px; }

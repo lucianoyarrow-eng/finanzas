@@ -1,5 +1,5 @@
 import { $, crear } from './dom.js';
-import { leerAnio, calcularMes, gastoVariable, refrescar } from './datos.js';
+import { leerAnio, leerConfig, calcularMes, gastoVariable, esFijo, refrescar } from './datos.js';
 import { enSoles, hoy, MESES } from './formato.js';
 import { vistaMensual, visible } from './mes.js';
 
@@ -29,6 +29,7 @@ export function iniciarResumen({ alFallarToken, alElegirCategoria }) {
     $('gastado').textContent = enSoles(r.gastado);
     pintarDiario(r.disponible);
     pintarRanking(r.categorias);
+    pintarPie(r.categorias.filter((c) => !esFijo(c.nombre)));
     pintarComparacion();
     pintarTendencia();
   }
@@ -43,6 +44,57 @@ export function iniciarResumen({ alFallarToken, alElegirCategoria }) {
         crear('span', {}, nombre), crear('span', { class: 'valor' }, enSoles(monto)), barra);
       b.addEventListener('click', () => alElegirCategoria(nombre));
       return crear('li', {}, b);
+    }));
+  }
+
+  /* ---------- Gráfico de pie ---------- */
+  /** El color sale del orden en Config, no del monto: cada categoría conserva el suyo todos los meses. */
+  function colorDe(nombre) {
+    const lista = leerConfig().categorias.filter((c) => c !== 'Otros' && !esFijo(c));
+    const i = lista.indexOf(nombre);
+    return `var(--pie-${i >= 0 && i < 11 ? i + 1 : 'otros'})`;
+  }
+
+  /** Porcentajes enteros que siempre suman 100: lo que falta va a los que más perdieron al redondear. */
+  function porcentajes(montos, total) {
+    const exactos = montos.map((m) => m / total * 100);
+    const enteros = exactos.map(Math.floor);
+    const falta = 100 - enteros.reduce((a, b) => a + b, 0);
+    exactos.map((x, i) => [x - enteros[i], i]).sort((a, b) => b[0] - a[0]).slice(0, falta).forEach(([, i]) => enteros[i]++);
+    return enteros;
+  }
+
+  function pintarPie(categorias) {
+    $('reparto').hidden = !categorias.length;
+    if (!categorias.length) return;
+    const total = categorias.reduce((s, c) => s + Math.round(c.monto * 100), 0) / 100;
+    const partes = porcentajes(categorias.map((c) => c.monto), total);
+    const texto = (i) => (partes[i] ? `${partes[i]}%` : '<1%');
+    const r = 104, lado = 2 * (r + 34), c = lado / 2;
+    const punto = (vuelta, radio) => [c + radio * Math.sin(vuelta * 2 * Math.PI), c - radio * Math.cos(vuelta * 2 * Math.PI)];
+    const s = svg('svg', { width: lado, height: lado, role: 'img',
+      'aria-label': 'Gasto por categoría: ' + categorias.map((x, i) => `${x.nombre} ${texto(i)}`).join(', ') });
+    let desde = 0;
+    categorias.forEach((x, i) => {
+      const hasta = desde + x.monto / total;
+      const forma = categorias.length === 1 ? svg('circle', { cx: c, cy: c, r })
+        : svg('path', { d: `M${c} ${c}L${punto(desde, r).join(' ')}A${r} ${r} 0 ${hasta - desde > 0.5 ? 1 : 0} 1 ${punto(hasta, r).join(' ')}Z` });
+      forma.style.fill = colorDe(x.nombre);
+      forma.addEventListener('click', () => alElegirCategoria(x.nombre));
+      s.append(forma);
+      // En las partes muy delgadas el número chocaría con el vecino: queda solo en la lista.
+      if (partes[i] >= 4) {
+        const [tx, ty] = punto((desde + hasta) / 2, r + 19);
+        s.append(svg('text', { x: tx, y: ty }, texto(i)));
+      }
+      desde = hasta;
+    });
+    $('pie-total').textContent = enSoles(total);
+    $('pie-gasto').replaceChildren(s);
+    $('pie-claves').replaceChildren(...categorias.map((x, i) => {
+      const clave = crear('i', { class: 'clave' });
+      clave.style.background = colorDe(x.nombre);
+      return crear('li', {}, clave, crear('span', {}, x.nombre), crear('b', {}, texto(i)));
     }));
   }
 
