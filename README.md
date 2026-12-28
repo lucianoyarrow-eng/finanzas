@@ -40,7 +40,7 @@ El token se crea solo y está en **Configuración del proyecto > Propiedades de 
 - **Cambiar de año:** escribe el año nuevo en `Config!B1`. Las transacciones anteriores se conservan.
 - **Agregar una categoría:** escríbela en la siguiente celda libre de su columna en `Config` (máximo 20 categorías y 10 fuentes).
 - **Renombrar una categoría:** cambia también ese nombre en las transacciones antiguas, o dejarán de sumar en su categoría.
-- **Actualizar el código:** pégalo, guarda y ve a **Implementar > Gestionar implementaciones > Editar > Versión: Nueva versión**. Sin ese paso sigue activa la versión anterior. La URL no cambia.
+- **Actualizar el código:** pégalo, guarda y ve a **Implementar > Administrar implementaciones (o "Gestionar") > Editar > Versión: Nueva versión**. Sin ese paso sigue activa la versión anterior. La URL no cambia.
 - **Si el token se filtra:** ejecuta `regenerarToken` y pon el nuevo en el iPhone.
 - **Repetir `setup`:** es seguro. No borra transacciones ni Config; solo rehace las vistas.
 
