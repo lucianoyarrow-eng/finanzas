@@ -21,7 +21,7 @@ test('app en el navegador', { skip: falta }, async (t) => {
     await p.fill('#token', 'aaaa-aaaa-aaaa-aaaa-aaaa-aaaa'); await p.click('#conectar'); await esperar(p, '#conexion-error', /no coincide/);
     g.modo = 'html'; await p.click('#conectar'); await esperar(p, '#conexion-error', /Cualquier usuario/); g.modo = 'normal';
     await p.fill('#token', g.sim.est.props.TOKEN.toUpperCase().replace(/-/g, ' ')); await p.click('#conectar'); await p.waitForSelector('#registro:visible');
-    await p.click('#nav >> text=Ajustes'); await p.click('#ajustes >> text=Conexión'); assert.equal(await p.inputValue('#token'), '', 'el token no se vuelve a mostrar'); assert.deepEqual(p.errores, []);
+    await p.click('#nav >> text=Movimientos'); await p.click('#engranaje'); await esperar(p, '#conexion-titulo', /Ajustes/); await p.click('#volver-conexion'); await p.waitForSelector('#movimientos:visible'); await p.click('#engranaje'); assert.equal(await p.inputValue('#token'), '', 'el token no se vuelve a mostrar'); assert.deepEqual(p.errores, []);
   });
   await t.test('registra gasto e ingreso sin preflight', async () => {
     g.metodos.length = 0; const p = await abrir(); await teclear(p, '1234.567'); assert.equal(await p.textContent('#cifra'), '1,234.56');
@@ -70,7 +70,7 @@ test('app en el navegador', { skip: falta }, async (t) => {
     for (const n of [9, 10, 11, 12]) for (const v of [{ width: 375, height: 647 }, { width: 393, height: 793 }]) {
       const p = await abrir(true, { viewport: v }); await p.waitForFunction(() => localStorage['finanzas.config']); await p.context().setOffline(true);
       const nombres = ['Compras', 'Comida', 'Transporte', 'Consumibles', 'Entretenimiento', 'Suscripciones', 'Salud', 'Educación', 'Otros', 'Servicios básicos', 'Mascota', 'Regalos'].slice(0, n);
-      await p.evaluate((c) => { localStorage['finanzas.config'] = JSON.stringify({ ...JSON.parse(localStorage['finanzas.config']), categorias: c }); }, nombres); await p.click('#nav >> text=Ajustes'); await p.click('#nav >> text=Registrar');
+      await p.evaluate((c) => { localStorage['finanzas.config'] = JSON.stringify({ ...JSON.parse(localStorage['finanzas.config']), categorias: c }); }, nombres); await p.click('#nav >> text=Resumen'); await p.click('#nav >> text=Registrar');
       const r = await p.evaluate(() => { const c = document.getElementById('categorias'), b = [...c.children], u = b.at(-1).getBoundingClientRect(); return { n: b.length, oculto: c.scrollHeight - c.clientHeight, hueco: Math.round(innerWidth - u.right), cortado: b.filter((x) => x.scrollWidth > x.clientWidth).map((x) => x.textContent), alto: document.documentElement.scrollHeight - innerHeight }; });
       assert.deepEqual(r, { n, oculto: 0, hueco: 0, cortado: [], alto: 0 }, JSON.stringify(v)); await p.context().close();
     }
@@ -83,7 +83,7 @@ test('app en el navegador', { skip: falta }, async (t) => {
       const c = await p.evaluate(() => ({ alto: document.documentElement.scrollHeight - innerHeight, tapado: document.getElementById('guardar').getBoundingClientRect().bottom - document.getElementById('nav').getBoundingClientRect().top, pisa: document.getElementById('cifra').getBoundingClientRect().bottom - document.getElementById('contexto').getBoundingClientRect().top }));
       assert.ok(c.alto <= 0 && c.tapado <= 0.5 && c.pisa <= 12, 'con aviso: ' + JSON.stringify([v, c])); await p.context().setOffline(false);
       await p.click('#nav >> text=Resumen'); await p.waitForSelector('#tendencia svg'); const sobra = () => p.evaluate(() => Math.max(0, ...[...document.querySelectorAll('main:not([hidden]) *, #nav *')].map((e) => Math.ceil(e.getBoundingClientRect().right - innerWidth)))); assert.equal(await sobra(), 0);
-      for (const ruta of [['#nav >> text=Resumen', '#abrir-distribucion'], ['#nav >> text=Movimientos'], ['#nav >> text=Ajustes', '#ajustes >> text=recurrentes', '#agregar-recurrente']]) for (const paso of ruta) { await p.click(paso); assert.equal(await sobra(), 0, paso); }
+      for (const ruta of [['#nav >> text=Resumen', '#abrir-distribucion'], ['#nav >> text=Movimientos'], ['#nav >> text=Recurrentes', '#agregar-recurrente'], ['#nav >> text=Resumen', '#engranaje']]) for (const paso of ruta) { await p.click(paso); assert.equal(await sobra(), 0, paso); }
       assert.ok(d.alto <= 0 && d.ancho <= 0 && d.monto <= 0 && d.min >= 44, JSON.stringify([v, d]));
     }
   });

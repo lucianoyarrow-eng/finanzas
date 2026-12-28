@@ -11,7 +11,7 @@ import { iniciarDistribucion, iniciarRecurrentes } from './planes.js';
 const $ = (id) => document.getElementById(id);
 // Cada vista y la pestaña que se marca al verla.
 const VISTAS = { registro: 'registro', resumen: 'resumen', distribucion: 'resumen', movimientos: 'movimientos', editar: 'movimientos',
-  ajustes: 'ajustes', recurrentes: 'ajustes', recurrente: 'ajustes', conexion: 'ajustes', instalar: '' };
+  recurrentes: 'recurrentes', recurrente: 'recurrentes', conexion: '', instalar: '' };
 
 const alFallarToken = (err) => { ver('conexion'); conexion.error(err.message); };
 const registro = iniciarRegistro({ alFallarToken, alRevisar: (fecha) => { movimientos.irAlMesDe(fecha); ver('movimientos'); } });
@@ -29,6 +29,10 @@ const ALMOSTRAR = { registro: registro.mostrar, resumen: resumen.mostrar, movimi
 function ver(vista) {
   Object.keys(VISTAS).forEach((v) => { $(v).hidden = v !== vista; });
   $('nav').hidden = !leer('conexion');
+  // El engranaje sale en las cuatro pestañas; "Volver" regresa a la pestaña desde la que se abrió.
+  const esPestaña = VISTAS[vista] === vista;
+  $('engranaje').hidden = !esPestaña;
+  if (esPestaña) $('volver-conexion').dataset.ver = $('engranaje').dataset.en = vista;
   document.querySelectorAll('#nav button').forEach((b) => {
     if (b.dataset.ver === VISTAS[vista]) b.setAttribute('aria-current', 'page');
     else b.removeAttribute('aria-current');

@@ -66,6 +66,7 @@ export function iniciarConexion({ alConectar, alDesconectar }) {
       $('url').value = conexion?.url || '';
       $('token').value = '';
       $('token').dispatchEvent(new Event('input'));
+      $('conexion-titulo').textContent = conexion ? 'Ajustes' : 'Conexión';
       $('conexion-intro').textContent = conexion
         ? 'Este dispositivo ya está conectado. Para cambiar la conexión, escribe el token otra vez.'
         : 'Conecta la app con tu Google Sheets. Se hace una sola vez y queda guardado solo en este dispositivo.';

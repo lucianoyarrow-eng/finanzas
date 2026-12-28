@@ -30,7 +30,8 @@ El dashboard de la app usa esa misma regla y guarda una copia de cada año en el
 - **Registrar:** monto, categoría y guardar. Cada movimiento queda primero en el teléfono y después se envía a Google.
 - **Resumen:** disponible, gasto por categoría e historia del año. Desde ahí se abre la **distribución** del mes.
 - **Movimientos:** lista del mes. Toca uno para editarlo o borrarlo.
-- **Ajustes > Gastos recurrentes:** Google los registra solo, entre las 5 y las 6 de la mañana. En un mes corto usa el último día.
+- **Recurrentes:** suscripciones y otros pagos fijos. Google los registra solo, entre las 5 y las 6 de la mañana. En un mes corto usa el último día.
+- **Engranaje, arriba a la derecha:** la conexión con Google Sheets.
 
 ### Sin internet
 
@@ -82,4 +83,4 @@ No reemplazan a `probarApi`, que corre en Google, ni a la prueba en un iPhone re
 
 ## Licencias
 
-La tipografía Hanken Grotesk usa la licencia SIL OFL (`docs/fuentes/LICENCIA-OFL.txt`).
+La tipografía Hanken Grotesk usa la licencia SIL OFL (`docs/fuentes/LICENCIA-OFL.txt`). El ícono de engranaje es de Phosphor Icons (MIT).

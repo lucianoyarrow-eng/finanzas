@@ -47,6 +47,12 @@ input:focus-visible, textarea:focus-visible { outline: none; box-shadow: inset 0
 }
 .enlace { min-height: 44px; color: var(--suave); font-size: 16px; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
 
+/* Ajustes, arriba a la derecha. Toma el alto del encabezado de cada pestaña. */
+.engranaje { position: absolute; z-index: 1; top: env(safe-area-inset-top); right: max(0px, calc(50% - 240px)); width: 64px; height: 48px; display: grid; place-items: center; color: var(--suave); }
+.engranaje:active { background: var(--pulsado); }
+.engranaje[data-en="resumen"], .engranaje[data-en="movimientos"] { height: 60px; }
+.engranaje[data-en="recurrentes"] { height: 72px; }
+
 /* ---------- Registrar ---------- */
 .registro {
   --acento: var(--gasto);
@@ -128,7 +134,7 @@ input:focus-visible, textarea:focus-visible { outline: none; box-shadow: inset 0
 
 /* ---------- Resumen ---------- */
 .resumen { max-width: 480px; margin: 0 auto; padding: env(safe-area-inset-top) 0 calc(16px + var(--nav)); }
-.selector-mes { display: flex; align-items: center; justify-content: space-between; min-height: 60px; }
+.selector-mes { display: flex; align-items: center; justify-content: space-between; min-height: 60px; padding-right: 64px; }
 .selector-mes button { width: 60px; height: 60px; display: grid; place-items: center; }
 .selector-mes button:active { background: var(--pulsado); }
 .selector-mes label { display: flex; align-items: baseline; gap: 8px; font-size: 23px; font-weight: 650; line-height: 1; letter-spacing: -.01em; }
