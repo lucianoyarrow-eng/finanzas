@@ -15,8 +15,8 @@
   --margen: 20px;
   --nav: calc(50px + env(safe-area-inset-bottom));
   --alto-cat: 52px;
-  /* 8px extra: iOS difumina el borde superior y el encabezado se veía borroso. */
-  --arriba: calc(env(safe-area-inset-top) + 8px);
+  /* Espacio extra: iOS difumina el borde superior y el encabezado se veía borroso. */
+  --arriba: calc(env(safe-area-inset-top) + 16px);
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -249,7 +249,7 @@ fieldset { display: flex; border: 0; padding: 0; border-top: 1px solid var(--lin
   .registro { grid-template-rows: auto minmax(64px, 1fr) auto auto minmax(176px, 2.4fr) auto auto; }
   .monto { font-size: 72px; }
   .detalle > * { min-height: 46px; }
-  :root { --alto-cat: 46px; }
+  :root { --alto-cat: 46px; --arriba: calc(env(safe-area-inset-top) + 8px); }
   .registro:has(.aviso:not([hidden])) .categorias { --alto-cat: 35px; }
   .teclado button { min-height: 44px; font-size: 29px; }
   .guardar { min-height: 56px; }
