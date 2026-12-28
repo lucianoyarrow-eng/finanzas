@@ -41,7 +41,7 @@ test('app en el navegador', { skip: falta }, async (t) => {
     assert.equal(movs().length, n + 1); assert.equal(await p.evaluate(() => localStorage['finanzas.cola']), '[]'); assert.deepEqual(p.errores, []);
   });
   await t.test('trae categorías nuevas de Config y escribe la fecha elegida', async () => {
-    g.sim.libro.getSheetByName('Config').getRange('A13').setValue('Mascota'); const p = await abrir(); await p.waitForSelector('text=Mascota');
+    g.sim.libro.getSheetByName('Config').getRange('A14').setValue('Mascota'); const p = await abrir(); await p.waitForSelector('text=Mascota');
     await teclear(p, '3'); await p.click('text=Mascota'); await p.fill('#fecha', '2027-02-28'); assert.match(await p.textContent('#fecha-texto'), /28 feb/i); await boton(p).click({ force: true }); await esperar(p, '#guardar', /Mascota/);
     assert.equal(movs().at(-1)[1].toISOString().slice(0, 10), '2027-02-28'); assert.equal(await p.textContent('#fecha-texto'), 'Hoy');
   });
@@ -65,6 +65,15 @@ test('app en el navegador', { skip: falta }, async (t) => {
   await t.test('el resumen coincide con las hojas de Google', async () => {
     g.sim.libro.getSheetByName('Config').getRange('B1').setValue(2030); const c = g.sim.calcular();
     assert.equal(Math.round(c('Marzo', 'N15') * 100), 91070); assert.equal(c('Abril', 'N15'), -900);
+  });
+  await t.test('de 9 a 12 categorías se ven todas, sin huecos ni texto cortado', async () => {
+    for (const n of [9, 10, 11, 12]) for (const v of [{ width: 375, height: 647 }, { width: 393, height: 793 }]) {
+      const p = await abrir(true, { viewport: v }); await p.waitForFunction(() => localStorage['finanzas.config']); await p.context().setOffline(true);
+      const nombres = ['Compras', 'Comida', 'Transporte', 'Consumibles', 'Entretenimiento', 'Suscripciones', 'Salud', 'Educación', 'Otros', 'Servicios básicos', 'Mascota', 'Regalos'].slice(0, n);
+      await p.evaluate((c) => { localStorage['finanzas.config'] = JSON.stringify({ ...JSON.parse(localStorage['finanzas.config']), categorias: c }); }, nombres); await p.click('#nav >> text=Ajustes'); await p.click('#nav >> text=Registrar');
+      const r = await p.evaluate(() => { const c = document.getElementById('categorias'), b = [...c.children], u = b.at(-1).getBoundingClientRect(); return { n: b.length, oculto: c.scrollHeight - c.clientHeight, hueco: Math.round(innerWidth - u.right), cortado: b.filter((x) => x.scrollWidth > x.clientWidth).map((x) => x.textContent), alto: document.documentElement.scrollHeight - innerHeight }; });
+      assert.deepEqual(r, { n, oculto: 0, hueco: 0, cortado: [], alto: 0 }, JSON.stringify(v)); await p.context().close();
+    }
   });
   await t.test('entra completa en pantallas chicas, sin desborde', async () => {
     for (const v of [{ width: 375, height: 647 }, { width: 390, height: 763 }, { width: 430, height: 839 }]) {

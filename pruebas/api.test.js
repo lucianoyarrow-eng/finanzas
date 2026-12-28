@@ -6,7 +6,7 @@ const movs = (s, anio = 2027) => s.api('listar', { anio }).datos.movimientos;
 
 test('setup crea 15 hojas, token y un solo trigger; repetirlo no pierde nada', () => {
   const s = nuevo(); assert.equal(s.est.hojas.length, 15); assert.match(s.est.props.TOKEN, /^([a-km-np-z2-9]{4}-){5}[a-km-np-z2-9]{4}$/);
-  s.api('crear', { transacciones: [gasto()] }); s.libro.getSheetByName('Config').getRange('A13').setValue('Mascota');
+  s.api('crear', { transacciones: [gasto()] }); s.libro.getSheetByName('Config').getRange('A14').setValue('Mascota');
   const token = s.est.props.TOKEN; s.ctx.setup();
   assert.equal(s.est.hojas.length, 15); assert.equal(s.est.triggers.length, 1); assert.equal(s.est.props.TOKEN, token);
   assert.equal(movs(s).length, 1); assert.ok(s.api('inicio').datos.categorias.includes('Mascota'));
@@ -80,7 +80,7 @@ test('las fórmulas de los meses y del resumen cuadran', () => {
   s.api('guardarDistribucion', { anio: 2027, mes: 1, gastar: 1, ahorrar: 1, invertir: 1 });
   s.api('guardarDistribucion', { anio: 2027, mes: 1, gastar: 600, ahorrar: 300, invertir: 100 });
   let c = s.calcular(); const val = (h, o) => { for (const [k, v] of Object.entries(o)) assert.equal(c(h, k), v, h + '!' + k); };
-  val('Enero', { A1: 'Enero 2027', B5: 'Comida', C5: 'A', D5: 10, D6: 5, D7: 30, F6: 'Comida', G6: 40, G11: 5, G5: 0, F14: '', G25: 45, J5: 1000, J7: 50, K7: 'Clases', J15: 1050, N5: 600, N8: 1000, N9: 50, N12: 1050, N13: 45, N14: 1005, N15: 555 });
+  val('Enero', { A1: 'Enero 2027', B5: 'Comida', C5: 'A', D5: 10, D6: 5, D7: 30, F6: 'Comida', G6: 40, G11: 5, G5: 0, F13: 'Servicios básicos', F14: 'Otros', F15: '', G25: 45, J5: 1000, J7: 50, K7: 'Clases', J15: 1050, N5: 600, N8: 1000, N9: 50, N12: 1050, N13: 45, N14: 1005, N15: 555 });
   val('Febrero', { N13: 99, N15: -99 }); val('Marzo', { A5: 'Sin gastos este mes', K5: '' }); val('Diciembre', { N13: 7 });
   val('Resumen', { A1: 'Resumen 2027', B5: 1050, C17: 151, D17: 300, E17: 100, F17: 899, I10: 899 }); assert.ok(Math.abs(c('Resumen', 'I9') - 300 / 1050) < 1e-9);
   s.libro.getSheetByName('Config').getRange('B1').setValue(2026); c = s.calcular(); val('Enero', { A1: 'Enero 2026', N13: 1000, N5: 0 });

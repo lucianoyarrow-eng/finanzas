@@ -40,6 +40,8 @@ export function iniciarRegistro({ alFallarToken, alRevisar }) {
   function pintarCategorias() {
     const config = leerConfig();
     const lista = f.tipo === 'Gasto' ? config.categorias : config.fuentes;
+    // Misma altura para gastos e ingresos: el teclado no se mueve al cambiar. Con más de 12 categorías se desliza.
+    $('categorias').style.setProperty('--filas', Math.min(4, Math.max(3, Math.ceil(config.categorias.length / 3))));
     $('categorias').replaceChildren(...lista.map((nombre) => {
       const b = document.createElement('button');
       b.type = 'button';

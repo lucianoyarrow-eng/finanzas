@@ -82,4 +82,4 @@ No reemplazan a `probarApi`, que corre en Google, ni a la prueba en un iPhone re
 
 ## Licencias
 
-La tipografía Sofia Sans usa la licencia SIL OFL (`docs/fuentes/LICENCIA-OFL.txt`).
+La tipografía Hanken Grotesk usa la licencia SIL OFL (`docs/fuentes/LICENCIA-OFL.txt`).

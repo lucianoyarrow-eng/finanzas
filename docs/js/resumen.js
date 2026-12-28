@@ -22,7 +22,7 @@ export function iniciarResumen({ alFallarToken }) {
     $('disponible').textContent = enSoles(r.disponible);
     $('disponible').style.fontSize = '';
     const largo = $('disponible').textContent.length;
-    if (largo > 9) $('disponible').style.fontSize = Math.floor(88 * 9 / largo) + 'px';
+    if (largo > 9) $('disponible').style.fontSize = Math.floor(66 * 9 / largo) + 'px';
     $('disponible-nota').textContent = r.paraGastar === null ? 'Ingresos menos gastos' : `De ${enSoles(r.paraGastar)} para gastar`;
     $('abrir-distribucion').textContent = r.paraGastar === null ? 'Distribuir el mes' : 'Cambiar distribución';
     $('ingresado').textContent = enSoles(r.ingresado);

@@ -3,7 +3,7 @@ import { llamar } from './api.js';
 
 // Copia local de los movimientos por año: el resumen abre al instante y también sin internet.
 const PREDETERMINADA = {
-  categorias: ['Compras', 'Comida', 'Transporte', 'Consumibles', 'Entretenimiento', 'Suscripciones', 'Salud', 'Educación', 'Otros'],
+  categorias: ['Compras', 'Comida', 'Transporte', 'Consumibles', 'Entretenimiento', 'Suscripciones', 'Salud', 'Educación', 'Servicios básicos', 'Otros'],
   fuentes: ['Sueldo', 'Propina', 'Otros ingresos']
 };
 const clave = (anio) => 'datos.' + anio;

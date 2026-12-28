@@ -18,7 +18,7 @@ const ANIO_INICIAL = 2027;
 const MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio',
   'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
 const CATEGORIAS = ['Compras', 'Comida', 'Transporte', 'Consumibles', 'Entretenimiento',
-  'Suscripciones', 'Salud', 'Educación', 'Otros'];
+  'Suscripciones', 'Salud', 'Educación', 'Servicios básicos', 'Otros'];
 const FUENTES = ['Sueldo', 'Propina', 'Otros ingresos'];
 
 const H_TRANS = 'Transacciones';
